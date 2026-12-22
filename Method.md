@@ -20,10 +20,9 @@ member of `S` is smaller. The first half is shown by constructing a motion, the 
 admissible motion pointwise by an envelope and integrating.
 
 Continuous integration builds the proofs and
-[rejects `sorryAx`](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/lean.yml), the
-marker of an unfinished proof. In the
-[run for commit `151b888`](https://github.com/allwinlucious/verified-trajectories/actions/runs/51131794425) each of the
-126 listed theorems reported exactly the axioms `propext`, `Classical.choice` and `Quot.sound`.
+[rejects every axiom but `propext`, `Classical.choice` and `Quot.sound`](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/lean.yml), and any public
+theorem it does not check; `sorryAx`, the marker of an unfinished proof, is among the rejected. It covers all
+274 public theorems of the library.
 
 ## 3.3 Restatement and proof in AnTT, code in Rattle
 

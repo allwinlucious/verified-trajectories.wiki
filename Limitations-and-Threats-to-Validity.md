@@ -51,8 +51,8 @@ A reader of the results relies on the following without machine proof, or on pro
 Rattle is a [research preview that is not security audited](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md)
 and whose authors advise against production use [[13](References)].
 
-The Lean axiom check in continuous integration searches for `sorryAx` only. A new axiom declared in the sources would
-appear in its log but would not fail the run.
+The Lean axiom check in continuous integration fails on any axiom other than `propext`, `Classical.choice` and
+`Quot.sound`, and on a public theorem missing from its list. It does not cover private declarations no public theorem uses.
 
 ## 5.3 What is not proved
 

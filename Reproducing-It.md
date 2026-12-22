@@ -28,7 +28,7 @@ avoids this.
 ## A.3 What continuous integration checks
 
 - [Lean proofs](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/lean.yml): every proof
-  builds, and the output of the axiom check does not contain `sorryAx`.
+  builds, and no public theorem uses an axiom beyond `propext`, `Classical.choice` and `Quot.sound`.
 - [Rattle crates](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/rattle.yml): all
   eight crates are built and proved on pull requests and on pushes to `main`, with no unproved modules or declared
   axioms, using a checksum-pinned prebuilt compiler.
