@@ -1,50 +1,52 @@
-# verified-trajectories
+# Machine-checked time-optimal motion profiles written by AI agents
 
-Robot motion code written by AI agents, with machine-checked proofs: Lean for the math,
-[Rattle](https://github.com/anthropics/rattle) for the code, down to an x86-64 binary. [Lean](https://lean-lang.org)
-checks mathematical proofs. Rattle is a Rust-like language whose build succeeds only if the program is proved to meet
-its contracts; AnTT is the language of those proofs.
+*A technical report on the [verified-trajectories](https://github.com/allwinlucious/verified-trajectories) repository.*
 
-**The binaries are proved for an earlier input range** than the specs now ask for. See [[Guarantees and Trust]].
+## Abstract
 
-| Page | What is in it |
+A motion planner decides how a robot joint accelerates and brakes within its velocity, acceleration and jerk limits. We
+report on a project in which AI agents produced such planners together with machine-checked proofs. For eight one-axis
+problems the chain consists of a written specification; a proof in Lean 4 that an explicit motion is time-optimal over
+the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) whose contracts are proved, down to
+IEEE 754 binary64 rounding, to keep the limits, reach the target and return a duration within a stated bound of the
+optimum; and an x86-64 binary produced by Rattle's verified backend. The Lean optimality theorems are restated by hand
+in AnTT, the proof language of Rattle, and proved again there. The proved duration errors are at most $`8 \cdot 2^{-52}`$
+relative, plus at most $`4 \cdot 2^{-1074}`$ absolute. On 262,593 test cases every answer passed a strict checker, and
+on the 161,629 cases that have an optimum to compare with, every duration lay within its bound. The scope is narrow: the
+binaries are proved for an [earlier input range](Limitations-and-Threats-to-Validity#51-the-binaries-implement-an-earlier-input-range)
+than the specifications now state, they are test programs rather than a library, they treat one axis, the step from
+Lean to AnTT is checked only by human reading, and Rattle, its proof checker and its machine model belong to the trusted
+base.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/moves-dark.png">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/moves-light.png" width="900" alt="Velocity, acceleration and jerk over time for three moves computed by the verified binaries, with limits as dashed lines: a rest-to-rest move of 1 m in 1.483 s, a move from a moving start to a target behind it in 1.084 s, and an emergency stop in 0.517 s">
+</picture>
+
+*Figure 1. Three motions computed by the verified binaries. The curves are exact integrals of the returned phases
+([inputs and phases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json),
+[plot script](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.py)).*
+
+## Contents
+
+| Section | Subject |
 |---|---|
-| [[How Agents Prove and Build It]] | The pipeline, the clean room, who did what, and the mistakes it caught |
-| [[Guarantees and Trust]] | What is proved, what you have to trust, and the limits |
-| [[Reading a Proof]] | One guarantee followed from Lean to AnTT to Rattle |
-| [[Robot Demos]] | Five robots in MuJoCo, one of them moved by verified code |
-| [[Measured Results]] | Accuracy, speed and the comparison with Ruckig |
-| [[Reproducing It]] | Every check, and what it costs |
-| [[Roadmap]] | What works, what is partly done, what is not started |
+| [1. Introduction and contribution](Introduction) | Motivation, question, contributions, scope |
+| [2. Problem definition and guarantees](Problem-Definition) | Notation, the eight problems, what is proved about each binary |
+| [3. Method](Method) | Specification, Lean, AnTT and Rattle, the binary, the agents, one worked example |
+| [4. Evaluation](Evaluation) | Verification status, size, accuracy, comparison, speed, errors found |
+| [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity) | Earlier input range, trusted base, what is not proved |
+| [6. Related work](Related-Work) | Trajectory generation, verified robotics and numerics, agents and proofs |
+| [7. Conclusion and future work](Conclusion-and-Future-Work) | Findings and open items |
+| [8. References](References) | Sources |
+| [A. Reproducing the results](Reproducing-It) | Commands, requirements, what continuous integration checks |
+| [B. Robot demos](Robot-Demos) | Simulator renderings, and which of them use verified code |
 
-## The eight binaries
+Links to source lines are pinned to commit
+[`151b888`](https://github.com/allwinlucious/verified-trajectories/tree/151b888380c61b9f584ebde344aeb6da75868095). Other
+links follow the `main` branch.
 
-All are for one axis (one joint).
-
-| The binary computes the fastest… | Limits | Spec | Lean | Code | Cases passed |
-|---|---|---|---|---|---:|
-| change of velocity | acceleration | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Velocity1D.lean) | [velocity](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity) | 81,079 |
-| change of velocity | + jerk | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/jerk-velocity-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Jerk1D.lean) | [scurve](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/scurve) | 40,273 |
-| change of velocity, from any state | + jerk | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-state-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/VelocityState1D.lean) | [velocity_state](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state) | 20,310 |
-| move, rest to rest | velocity, acceleration | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Position1D.lean) | [position](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position) | 40,126 |
-| move, from any state | velocity, acceleration | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-state-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionState1D.lean) | [position_state](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_state) | 20,352 |
-| move, rest to rest | + jerk | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionJerk1D.lean) | [position_jerk](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk) | 20,259 |
-| move, between moving states ¹ | + jerk | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-state-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionJerkState1D.lean) | [position_jerk_state](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state) | 20,046 |
-| emergency stop, from any state ² | + jerk | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/brake-1dof.md) | [proof](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Brake.lean) | [brake](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake) | 20,148 |
-
-¹ Acceleration must be zero at the start and at the end.<br/>
-² Any state within the limits from which the velocity limit can still be kept.
-
-## Find your way around the repository
-
-| Folder | What it holds |
-|---|---|
-| [spec/](https://github.com/allwinlucious/verified-trajectories/blob/main/spec) | What the code must guarantee; the only description of the problem given for writing it |
-| [lean/](https://github.com/allwinlucious/verified-trajectories/blob/main/lean) · [the math explained](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/math.md) | The proofs, with animations, and the open problems |
-| [rattle/](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle) · [the code explained](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/verified-code.md) | The eight crates: code, contracts and proofs |
-| [tests/](https://github.com/allwinlucious/verified-trajectories/blob/main/tests) · [oracle/ruckig/](https://github.com/allwinlucious/verified-trajectories/blob/main/oracle/ruckig) | Case generators, strict checkers, and the harness that runs Ruckig |
-| [tools/](https://github.com/allwinlucious/verified-trajectories/blob/main/tools) · [jobs/](https://github.com/allwinlucious/verified-trajectories/blob/main/jobs) | Figures and numerical checks; remote builds |
-| [examples/](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/README.md) | The robot demos |
-
-This project is independent, and not affiliated with Anthropic or with Ruckig's authors. It contains no Ruckig code.
-MIT licensed; Rattle's skills in [.claude/skills/](https://github.com/allwinlucious/verified-trajectories/blob/main/.claude/skills) are Apache-2.0.
+The project is independent and not affiliated with Anthropic or with the authors of
+[Ruckig](https://github.com/pantor/ruckig). It contains no Ruckig code. It is
+[MIT licensed](https://github.com/allwinlucious/verified-trajectories/blob/main/LICENSE); the Rattle agent skills in
+[`.claude/skills/`](https://github.com/allwinlucious/verified-trajectories/tree/main/.claude/skills) are Apache-2.0.

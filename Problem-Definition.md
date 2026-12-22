@@ -1,0 +1,154 @@
+# 2. Problem definition and guarantees
+
+## 2.1 Notation
+
+| Symbol | Meaning |
+|---|---|
+| $`p, v, a`$ | position, velocity, acceleration of the axis |
+| $`V, A, J`$ | positive limits on speed, acceleration and jerk |
+| $`(p_0, v_0, a_0),\ (p_f, v_f, a_f)`$ | start and target states |
+| $`D = p_f - p_0`$, $`\Delta v = v_f - v_0`$ | displacement and velocity change |
+| $`T`$ | duration of a motion |
+| $`T^*`$ | least duration of any admissible motion |
+| $`\hat T`$ | duration of the profile that a binary returns: the exact real sum of its returned binary64 durations |
+| $`u = 2^{-53}`$, $`\eta = 2^{-1074}`$ | unit roundoff of binary64 and its smallest positive number |
+
+## 2.2 Admissible motions
+
+A motion of duration $`T \ge 0`$ is a function of time on $`[0, T]`$ that takes the start state to the target state and
+respects the limits at every instant. The jerk limit is stated without derivatives, as a Lipschitz condition on the
+acceleration. For the jerk-limited problems:
+
+```math
+\begin{aligned}
+& a(0) = a_0,\quad a(T) = a_f,\quad \lvert a(t)\rvert \le A,\quad \lvert a(t) - a(s)\rvert \le J\,\lvert t - s\rvert, \\
+& v(t) = v_0 + \int_0^t a,\quad v(T) = v_f,\quad \lvert v(t)\rvert \le V, \\
+& p(t) = p_0 + \int_0^t v,\quad p(T) = p_f .
+\end{aligned}
+```
+
+The problems without a jerk limit impose the Lipschitz condition on $`v`$ (or bound a control $`u = \dot v`$) instead.
+Let $`\mathcal M_T`$ be the set of admissible motions of duration $`T`$ for the given inputs. The planner is asked for
+
+```math
+T^* = \min \{\, T \ge 0 : \mathcal M_T \neq \varnothing \,\}
+```
+
+and a motion that attains it.
+
+## 2.3 The eight problems with verified binaries
+
+Write $`r(w)`$ for the least time to change velocity by $`w \ge 0`$ from and to zero acceleration under $`A`$ and $`J`$:
+
+```math
+r(w) = \begin{cases} 2\sqrt{w/J}, & w \le A^2/J, \\ w/A + A/J, & \text{otherwise.} \end{cases}
+```
+
+| Binary | Fixed at the ends | Limits | The optimum $`T^*`$ | Specification |
+|---|---|---|---|---|
+| `velocity` | $`v_0 \to v_f`$ | $`a \in [a_{\min}, a_{\max}]`$ | $`\Delta v / a_{\max}`$ if $`\Delta v \ge 0`$, else $`\Delta v / a_{\min}`$ | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-1dof.md) |
+| `position` | rest to rest, $`D \ge 0`$ | $`V, A`$ | $`2\sqrt{D/A}`$ if $`D \le V^2/A`$, else $`D/V + V/A`$ | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-1dof.md) |
+| `scurve` | $`v_0 \to v_f`$, zero end accelerations | $`A, J`$ | $`r(\lvert \Delta v\rvert)`$ | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/jerk-velocity-1dof.md) |
+| `position_jerk` | rest to rest, $`D \ge 0`$ | $`V, A, J`$ | $`r(V) + D/V`$ if $`V r(V) \le D`$, else $`2\,r(w)`$ with $`w\,r(w) = D`$ | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-1dof.md) |
+| `brake` | $`(v_0, a_0) \to (0, 0)`$ | $`V, A, J`$ | envelope condition (2.4) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/brake-1dof.md) |
+| `velocity_state` | $`(v_0, a_0) \to (v_f, a_f)`$ | $`A, J`$ | closed form (2.5) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-state-1dof.md) |
+| `position_state` | $`(p_0, v_0) \to (p_f, v_f)`$ | $`V, A`$ | closed form (2.6) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-state-1dof.md) |
+| `position_jerk_state` | $`(p_0, v_0, 0) \to (p_f, v_f, 0)`$ | $`V, A, J`$ | envelope root (2.7) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-state-1dof.md) |
+
+## 2.4 Braking
+
+The state must be stoppable within the limits: $`\lvert v_0\rvert \le V`$, $`\lvert a_0\rvert \le A`$ and
+$`a_0^2 \le 2J\,(V - \lvert v_0\rvert)`$. Every stop of duration $`T`$ has its acceleration between two envelopes,
+
+```math
+H_T(s) = \max(-A,\ a_0 - Js,\ -J(T-s)) \;\le\; a(s) \;\le\; G_T(s) = \min(A,\ a_0 + Js,\ J(T-s)),
+```
+
+and $`T^*`$ is the least $`T \ge \lvert a_0\rvert / J`$ with $`\int_0^T H_T \le -v_0 \le \int_0^T G_T`$. A stop also always exists
+within $`T_{\text{stop}} = V/A + 2A/J`$
+([`Brake.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Brake.lean)).
+
+## 2.5 Velocity between arbitrary states
+
+Let $`\Delta v_d = (a_0 + a_f)\,\lvert a_f - a_0\rvert / (2J)`$, the velocity change of the direct ramp between the two
+accelerations. If $`\Delta v = \Delta v_d`$, then $`T^* = \lvert a_f - a_0\rvert / J`$. If $`\Delta v > \Delta v_d`$, put
+$`q = J\,\Delta v + (a_0^2 + a_f^2)/2`$; then
+
+```math
+T^* = \begin{cases} (2\sqrt q - a_0 - a_f)/J, & q \le A^2, \\ \Delta v / A + \big((A - a_0)^2 + (A - a_f)^2\big)/(2JA), & q > A^2. \end{cases}
+```
+
+The case $`\Delta v < \Delta v_d`$ is the mirror image under $`(\Delta v, a_0, a_f) \mapsto (-\Delta v, -a_0, -a_f)`$. $`T^*`$ can
+jump as $`\Delta v`$ crosses $`\Delta v_d`$.
+
+## 2.6 Position between arbitrary states without a jerk limit
+
+Let $`D_r = (v_0 + v_f)\,\lvert v_f - v_0\rvert / (2A)`$ and $`D_s = (2V^2 - v_0^2 - v_f^2)/(2A)`$. Then
+
+```math
+T^* = \begin{cases}
+\lvert v_f - v_0\rvert / A, & D = D_r, \\
+\big(2\sqrt{AD + (v_0^2 + v_f^2)/2} - v_0 - v_f\big)/A, & D_r < D \le D_s, \\
+D/V + \big((V - v_0)^2 + (V - v_f)^2\big)/(2AV), & D > \max(D_r, D_s),
+\end{cases}
+```
+
+and $`D < D_r`$ follows by negating $`(D, v_0, v_f)`$. The feasible durations need not be an interval: when $`v_0`$ and $`v_f`$
+have the same sign and the displacement is short, there is one open blocked interval of impossible durations above
+$`T^*`$.
+
+## 2.7 Position between moving states with a jerk limit
+
+For a peak velocity $`m`$ let $`R(m) = r(m - v_0) + r(m - v_f)`$ and
+$`B(m) = \big((m + v_0)\,r(m - v_0) + (m + v_f)\,r(m - v_f)\big)/2`$, and let $`T_0 = r(\lvert \Delta v\rvert)`$,
+$`D_0 = (v_0 + v_f)\,T_0/2`$. If $`D = D_0`$, then $`T^* = T_0`$. If $`D < D_0`$, negate $`(D, v_0, v_f)`$. If $`D > D_0`$ and
+$`D \ge B(V)`$, then $`T^* = R(V) + (D - B(V))/V`$. Otherwise $`T^* = R(m)`$ at the first root of $`B(m) = D`$ on
+$`(\max(v_0, v_f), V)`$. These moves may first travel away from the target or overshoot it.
+
+## 2.8 Problems with mathematics but no binary
+
+- **General jerk-limited move** (any $`(p_0, v_0, a_0)`$ to any $`(p_f, v_f, a_f)`$). Lean proves that $`T^*`$ exists and
+  is the least of finitely many explicit candidates, under conditions that the end accelerations can be removed within
+  the speed limit
+  ([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-general-1dof.md),
+  [`PositionJerkGeneral1D.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionJerkGeneral1D.lean)).
+- **Synchronized axes.** With $`\mathcal T_i`$ the feasible durations of axis $`i`$, the common time is
+  $`T_{\text{sync}} = \min \bigcap_i \mathcal T_i`$. It exists and is attained when the intersection is non-empty
+  ([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/sync-ndof.md),
+  [`SyncGeneral.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/SyncGeneral.lean)).
+- **Blends through a corner** in the plane
+  ([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/blend.md),
+  [status by case](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/math.md)).
+
+## 2.9 What is proved about a binary
+
+Let $`\mathcal I`$ be the set of binary64 inputs that a crate's contract covers. For every input in $`\mathcal I`$:
+
+- **Totality.** The solver terminates without panicking and returns finite numbers.
+- **Safety.** The returned motion, replayed in exact real arithmetic, keeps the limits up to a stated rounding
+  allowance and reaches the target up to a stated tolerance.
+- **Optimality.** There is a real $`T^*`$, attained by an admissible motion and not beaten by any, with
+
+```math
+\lvert \hat T - T^* \rvert \;\le\; c \cdot 2^{-52}\, T^* + d \cdot \eta .
+```
+
+- **Prescribed duration** (`velocity`, `position`, `scurve` only). `with_duration` returns a profile of exactly the
+  requested duration when one exists; near the boundary of feasibility the contract states a margin.
+
+The constants and allowances of the current binaries are as follows. All are relative to the **earlier**
+specifications ([section 5.1](Limitations-and-Threats-to-Validity#51-the-binaries-implement-an-earlier-input-range)).
+
+| Binary | $`c`$ | $`d`$ | Limit allowance | Target tolerance | Contract and proof notes |
+|---|---:|---:|---|---|---|
+| `velocity` | 2 | 1 | none for `fastest`; $`10^{-12}`$ relative for `with_duration` | velocity error below $`10^{-8}`$, computed in binary64 | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md) |
+| `position` | 8 | 1 | peak velocity $`(1 + 10^{-12})V`$ | distance error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position/NOTES.md) |
+| `scurve` | 8 | 1 | peak acceleration $`(1 + 10^{-12})A`$ | velocity error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/scurve/NOTES.md) |
+| `position_jerk` | 8 | 1 | peaks $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | distance error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk/NOTES.md) |
+| `brake` | 8 | 4 | $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | end velocity and acceleration below $`10^{-8}`$; $`\hat T \le T_{\text{stop}}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake/NOTES.md) |
+| `velocity_state` | 1 | 3 | $`(1 + 10^{-12})A`$ | acceleration below $`10^{-8}`$; velocity below $`\max(10^{-8},\ 3\cdot10^{-15} A^2/J)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md) |
+| `position_state` | 1 | 3 | $`(1 + 10^{-12})V`$ | velocity below $`10^{-8}`$; position below $`\max(10^{-8},\ 3\cdot10^{-15} V^2/A)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_state/NOTES.md) |
+| `position_jerk_state` | 1 | 4 | $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | velocity below $`2\cdot10^{-9}`$; position below $`10^{-9} + 10^{-14} V \hat T`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state/NOTES.md) |
+
+---
+Previous: [1. Introduction](Introduction) · Next: [3. Method](Method)
