@@ -7,7 +7,7 @@ This is a selective account, not a systematic review. Numbers refer to the [refe
 Ruckig [[1](References), [2](References)] computes time-optimal state-to-state trajectories for several degrees of
 freedom under velocity, acceleration and jerk limits, including non-zero target acceleration, online. Its README reports
 validation by a large suite of random trajectories with stated numerical tolerances. It covers far more than the solvers
-reported here; we use it as an independent test oracle and do not derive code from it.
+reported here; it serves as an independent test oracle, and no code is derived from it.
 
 A second line of work fixes a geometric path and optimizes its timing: Kunz and Stilman [[3](References)] follow
 differentiable joint-space paths under velocity and acceleration bounds, adding circular blends to non-differentiable

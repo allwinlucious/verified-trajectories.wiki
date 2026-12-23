@@ -40,22 +40,26 @@ flowchart LR
    on blends through a corner
    ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/main/lean), 352 public theorems listed in the
    [axiom check](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/scripts/CheckAxioms.lean)).
-2. **Eight verified one-axis solvers** in Rattle, each with a proof that the returned motion keeps the limits, reaches the
-   target within a stated tolerance, and has a duration within a stated bound of the real optimum under binary64
-   rounding ([`rattle/`](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle)).
-3. **An account of how agents produced them**, including a clean-room rule for the code and the specification errors that
+2. **Ten verified solvers** in Rattle, nine for one axis and one for several axes from rest to rest, each with a proof
+   that the returned motion keeps the limits up to a stated rounding allowance, reaches the target within a stated
+   tolerance, and has a duration within a stated bound of the real optimum under binary64 rounding ([`rattle/`](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle)).
+3. **A library for one axis**, [`motion`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md), that chooses the solver for an input and samples the
+   motion at any time, with a proof that the samples keep the speed and acceleration limits and that the motion ends on
+   the target, each within a stated tolerance. It is called from Python, C, C++ and Rust.
+4. **An account of how agents produced them**, including a clean-room rule for the code and the specification errors that
    the process exposed ([section 3.5](Method#35-how-the-agents-did-it), [section 4.7](Evaluation#47-errors-found-in-the-specifications)).
-4. **A measured evaluation** of the binaries against their proved bounds and against Ruckig [[1](References),
+5. **A measured evaluation** of the binaries against their proved bounds and against Ruckig [[1](References),
    [2](References)] used as a black box ([section 4](Evaluation)).
 
-We did not carry out a systematic literature review, and we make no claim of priority.
+No systematic literature review was carried out, and no claim of priority is made.
 
 ## 1.4 Scope
 
-The verified binaries solve problems for **one joint**. They are command-line programs that read text, not a library
-that a controller can call. Synchronized axes and corner blends have partly proved mathematics and no program. No binary
-exists for the general jerk-limited move between arbitrary states. The three solvers for moving states are much slower
-than Ruckig ([section 4.5](Evaluation#45-speed)). [Section 5](Limitations-and-Threats-to-Validity) gives the details.
+Nine solvers and the library treat **one joint**, up to the general jerk-limited move between arbitrary states. The tenth,
+[`multi_axis`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md), moves several joints together, but only from
+rest to rest. The library plans and samples; it has no control loop and does not replan from cycle to cycle. Synchronized
+axes that start or end in motion, and corner blends, have partly proved mathematics and no program. The solvers
+for jerk-limited moves between moving states are much slower than Ruckig ([section 4.5](Evaluation#45-speed)). [Section 5](Limitations-and-Threats-to-Validity) gives the details.
 
 ---
 Previous: [Abstract](Home) · Next: [2. Problem definition and guarantees](Problem-Definition)

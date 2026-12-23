@@ -36,7 +36,7 @@ T^* = \min \{\, T \ge 0 : \mathcal M_T \neq \varnothing \,\}
 
 and a motion that attains it.
 
-## 2.3 The eight problems with verified binaries
+## 2.3 The problems with verified binaries
 
 Write $`r(w)`$ for the least time to change velocity by $`w \ge 0`$ from and to zero acceleration under $`A`$ and $`J`$:
 
@@ -54,6 +54,12 @@ r(w) = \begin{cases} 2\sqrt{w/J}, & w \le A^2/J, \\ w/A + A/J, & \text{otherwise
 | `velocity_state` | $`(v_0, a_0) \to (v_f, a_f)`$ | $`A, J`$ | closed form (2.5) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-state-1dof.md) |
 | `position_state` | $`(p_0, v_0) \to (p_f, v_f)`$ | $`V, A`$ | closed form (2.6) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-state-1dof.md) |
 | `position_jerk_state` | $`(p_0, v_0, 0) \to (p_f, v_f, 0)`$ | $`V, A, J`$ | envelope root (2.7) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-state-1dof.md) |
+| `position_jerk_general` | $`(p_0, v_0, a_0) \to (p_f, v_f, a_f)`$ | $`V, A, J`$ | least of finitely many candidates (2.7) | [spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-general-1dof.md) |
+
+A tenth binary, `multi_axis`, takes any number of axes from rest to rest, each with its own $`D_i, V_i, A_i, J_i`$
+([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/multi-axis-rest.md)). In its mode `together` the axes finish together and the optimum is over all motions
+of the axes: the largest of their own $`T^*`$. In its mode `straight` they stay on the straight line in joint space, and the
+optimum is over the motions on that line, which can take longer.
 
 ## 2.4 Braking
 
@@ -105,14 +111,15 @@ $`D_0 = (v_0 + v_f)\,T_0/2`$. If $`D = D_0`$, then $`T^* = T_0`$. If $`D < D_0`$
 $`D \ge B(V)`$, then $`T^* = R(V) + (D - B(V))/V`$. Otherwise $`T^* = R(m)`$ at the first root of $`B(m) = D`$ on
 $`(\max(v_0, v_f), V)`$. These moves may first travel away from the target or overshoot it.
 
+With arbitrary end accelerations $`a_0, a_f`$, Lean proves that $`T^*`$ exists and is the least of finitely many explicit
+candidates, under conditions that the end accelerations can be removed within the speed limit
+([`PositionJerkGeneral1D.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionJerkGeneral1D.lean)). The binary
+`position_jerk_general` does not evaluate those candidates: AnTT proves the least time by another route, from the furthest
+profile of each duration ([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_general/NOTES.md)).
+
 ## 2.8 Problems with mathematics but no binary
 
-- **General jerk-limited move** (any $`(p_0, v_0, a_0)`$ to any $`(p_f, v_f, a_f)`$). Lean proves that $`T^*`$ exists and
-  is the least of finitely many explicit candidates, under conditions that the end accelerations can be removed within
-  the speed limit
-  ([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/position-jerk-general-1dof.md),
-  [`PositionJerkGeneral1D.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/PositionJerkGeneral1D.lean)).
-- **Synchronized axes.** With $`\mathcal T_i`$ the feasible durations of axis $`i`$, the common time is
+- **Synchronized axes that start or end in motion.** With $`\mathcal T_i`$ the feasible durations of axis $`i`$, the common time is
   $`T_{\text{sync}} = \min \bigcap_i \mathcal T_i`$. It exists and is attained when the intersection is non-empty
   ([spec](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/sync-ndof.md),
   [`SyncGeneral.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/SyncGeneral.lean)).
@@ -122,7 +129,7 @@ $`(\max(v_0, v_f), V)`$. These moves may first travel away from the target or ov
 
 ## 2.9 What is proved about a binary
 
-All eight crates accept the same kind of input. Every positive limit, and the magnitude of a negative one, lies in
+All ten solver crates accept the same kind of input. Every positive limit, and the magnitude of a negative one, lies in
 $`[10^{-6}, 10^9)`$; a motion lasts at most $`T_{\max} = 7\cdot10^3`$ s; states and displacements are finite binary64
 numbers that satisfy the problem's own conditions, with no other cap. A solver answers every other input with
 `ErrorInvalidInput`, and a valid input whose motion would be longer than $`T_{\max}`$ with `ErrorTrajectoryDuration`.
@@ -137,10 +144,13 @@ Let $`\mathcal I`$ be the inputs for which a solver returns a profile. For every
 \lvert \hat T - T^* \rvert \;\le\; c \cdot 2^{-52}\, T^* + d \cdot \eta .
 ```
 
+  For `multi_axis` the bound has another form: every axis finishes within $`(1 + 20u)\,T' + 2^{-1070}`$, where $`T'`$ is the
+  duration of any motion of all the axes (`together`) or of any motion on the line (`straight`).
 - **Prescribed duration** (`velocity`, `position`, `scurve` only). `with_duration` returns a profile of exactly the
   requested duration when one exists; near the boundary of feasibility the contract states a margin.
-- **Refusals.** `ErrorTrajectoryDuration` is returned only when $`T^* > T_{\max}`$, decided exactly. The one exception is
-  `position_jerk_state`, which may also refuse a move whose $`T^*`$ is within its duration error bound below $`T_{\max}`$,
+- **Refusals.** `ErrorTrajectoryDuration` is returned only when $`T^* > T_{\max}`$, decided exactly. There are two exceptions. `multi_axis` in
+  its mode `straight` may refuse when $`T^*`$ is within a relative $`2u`$ below $`T_{\max}`$. And
+  `position_jerk_state` may refuse a move whose $`T^*`$ is within its duration error bound below $`T_{\max}`$,
   because its rounded phases would add up to more.
 
 The constants and allowances are as follows. $`u = 2^{-53}`$, $`\eta = 2^{-1074}`$, $`T`$ is the returned duration, and each
@@ -156,10 +166,19 @@ limit or target condition is stated over the exact values of the returned binary
 | `velocity_state` | 1 | 3 | $`(1 + 4u)A`$ | acceleration error $`4uA`$; velocity error $`8uAT + 8\eta\max(1,A)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md) |
 | `position_state` | 1 | 3 | $`(1 + 4u)V`$ | velocity error $`4uV`$; position error $`8uVT + 8\eta\max(1,V)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_state/NOTES.md) |
 | `position_jerk_state` | 1 | 4 | $`(1 + 4u)`$ times $`A`$, $`V`$ | velocity error $`16uV + 10^7\eta\max(1,V)`$; position error $`16uVT + 8\eta\max(1,V)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state/NOTES.md) |
+| `position_jerk_general` | 1 | $`1/J`$ | $`(1 + 2^{-43})V`$; none on $`A`$ | acceleration exact; velocity error $`2^{-43}V`$; position error $`2^{-43}V(T + 2^{-1022}/J)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_general/NOTES.md) |
+| `multi_axis` | see above | | $`(1 + 5u)`$ times $`A_i`$, $`V_i`$ | never past the target; short of it by at most $`1.1\cdot10^{-8} + 2^{-48}\max_i \lvert D_i\rvert`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md) |
+
+In the mode `together`, the durations of the axes that move agree within a factor $`1 + 2u`$ (plus $`2^{-1070}`$ s); no theorem
+says that they are exactly equal.
 
 The tolerances are relative to the values, because no fixed decimal holds across this range in binary64. For the same
 reason an allowance proportional to $`VT`$ can exceed a small displacement: at $`V = 10^9`$ and $`T = 7\cdot10^3`$ s it is
-about $`0.0125`$ units of length ([section 5.3](Limitations-and-Threats-to-Validity#53-what-the-guarantees-permit)).
+about $`0.0125`$ units of length for the `_state` crates and about $`0.8`$ for `position_jerk_general`
+([section 5.1](Limitations-and-Threats-to-Validity#51-where-the-binaries-fall-short)).
+
+The library `motion` adds a contract of its own about the planned motion and its samples
+([what is proved](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md#what-is-proved)).
 
 ---
 Previous: [1. Introduction](Introduction) · Next: [3. Method](Method)

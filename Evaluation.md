@@ -1,9 +1,10 @@
 # 4. Evaluation
 
-We ask what is verified, how large it is, how close the binaries come to their proved bounds, how they relate to an
-independent implementation, how fast they are, and what the process found. Proofs establish the guarantees; the
-measurements in this section do not add to them. All measurements were made on 2026-12-23 on binaries built from the
-sources of commit [`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). Except for [section 4.5](#45-speed), the x86-64 binaries ran under
+This section reports what is verified, how large it is, how close the binaries come to their proved bounds, how they
+relate to an independent implementation, how fast they are, and what the process found. Proofs establish the guarantees; the
+measurements in this section do not add to them. Unless stated otherwise, they were made on 2026-12-23 on the eight
+binaries that existed at commit [`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). The accuracy measurements were repeated later that day on rebuilt binaries
+([`de66835`](https://github.com/allwinlucious/verified-trajectories/commit/de66835)); only the binaries' hashes changed. Except for [section 4.5](#45-speed), the x86-64 binaries ran under
 emulation on an Apple Silicon Mac, which affects running time but not the numbers they return.
 
 ## 4.1 Verification status
@@ -18,10 +19,14 @@ emulation on an Apple Silicon Mac, which affects running time but not the number
 | `velocity_state` | `VelocityState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity_state) | $`2^{-52}\,T^* + 3\eta`$ | 90,670 |
 | `position_state` | `PositionState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_state) | $`2^{-52}\,T^* + 3\eta`$ | 68,208 |
 | `position_jerk_state` | `PositionJerkState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_state) | $`2^{-52}\,T^* + 4\eta`$ | 78,712 |
+| `position_jerk_general` | `PositionJerkGeneral1D.closed_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_general) | $`2^{-52}\,T^* + \eta/J`$ | 216,588 |
+| `multi_axis` | none: optimal by the theorem of `position_jerk`, in AnTT | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/multi_axis) | $`20u\,T^* + 2^{-1070}`$ | 4,036 |
 
-*Table 1. The eight binaries. All accept limits in $`[10^{-6}, 10^9)`$ and motions of at most $`7\cdot10^3`$ s. "Cases
-passed" counts the test cases of the [measurement run](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), 714,391 in total: the generated
-cases that continuous integration uses, random cases over the whole range and boundary cases.*
+*Table 1. The ten binaries. All accept limits in $`[10^{-6}, 10^9)`$ and motions of at most $`7\cdot10^3`$ s. For the first eight,
+"cases passed" counts the test cases of the [measurement run](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), 714,391 in total: the generated
+cases that continuous integration uses, random cases over the whole range and boundary cases. The last two have checkers of their own:
+[`range_test.py`](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/range_test.py) and [`check_multi_axis.py`](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/check_multi_axis.py). The bound of `multi_axis` is one-sided,
+and $`T^*`$ there is the optimum of the chosen mode.*
 
 For commit `6fda969` the continuous-integration runs of the
 [Lean proofs](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490597), the [Rattle crates](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490600) and the
@@ -44,9 +49,13 @@ For commit `6fda969` the continuous-integration runs of the
 *Table 2. Lines per crate at commit `6fda969`, counted with `wc -l`, comments and blank lines included; `src/` includes
 the unverified input and output.*
 
+Counted the same way on `main` on 24 December 2026, the later crates have, in the same order of columns: `position_jerk_general`
+1,900, 767 and 12,282 lines; `multi_axis` 486, 318 and 3,565; the library `motion` 907, 808 and 5,771; and `ramps`, shared by
+`velocity_state` and `position_state`, 485, 82 and 152.
+
 The Lean development is 14,310 lines in 36 modules and one root file ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33/lean)). The Git history
 from the first commit to `6fda969` spans 20 to 23 December 2026. The repository does not record agent effort, cost or
-human time, so we report none.
+human time, so none are reported.
 
 ## 4.3 Accuracy against the proved bounds
 
@@ -113,7 +122,7 @@ arithmetic, the binaries end farther than $`10^{-8}`$ (relative above 1) from th
 cases for the stop, 131 against 69 and 137 against 43 for velocity and position from any state, and 20 against 8 for
 moving states. These occur at very large limits. Over all cases the worst miss of a binary is $`2.1\cdot10^{-3}`$, inside the
 proved tolerance, which is relative to the limits. The binaries also refuse motions beyond $`7\cdot10^3`$ s, which
-Ruckig often answers, and the moving-state binaries are slower ([section 4.5](#45-speed)).
+Ruckig often answers, and `position_jerk_state` is slower ([section 4.5](#45-speed)).
 
 **Where Ruckig differs from the specification.** It gives no answer on 10,468 of the inputs, and 13 boundary inputs of
 the moving-state position problem make it crash. Its longer durations are real extra time; most are moves that need no
@@ -122,7 +131,7 @@ optimality theorems exclude: they keep the limits and end within $`10^{-8}`$ of 
 inputs where $`T^*`$ jumps (4,567 of the 4,568 that could be replayed). Ruckig exceeds a limit by more than $`10^{-9}`$
 of it in 121 replayed cases, by at most $`10^{-6}`$.
 
-For problems without a binary, Ruckig's durations were compared with the reference solutions: 20,019 general
+For two more problems, Ruckig's durations were compared with reference solutions instead of a binary: 20,019 general
 jerk-limited moves with no unexpected difference, and 10,000 synchronized cases with two to six axes with no unexpected
 and three known differences ([progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)).
 
@@ -138,17 +147,31 @@ Native x86-64 (AMD Ryzen 7 9850X3D, Linux under WSL2), on the ordinary generated
 | `scurve` | 16.3 ns | 57.9 ns | solver only |
 | `position_jerk` | 31.0 ns | 143.7 ns | solver only |
 | `brake` | 27.1 ns | 58.7 ns | solver only |
-| `velocity_state` | 112 µs | 2.8 µs | end to end |
-| `position_state` | 150 µs | 2.8 µs | end to end |
 | `position_jerk_state` | 38 µs | 3.4 µs | end to end |
 
 *Table 5. Median time per call.*
 
+`velocity_state` and `position_state` took 112 and 150 µs in that run, 40 and 54 times as long as Ruckig. They have since been
+made faster with the same output. The current binaries were timed end to end on another x86-64 machine, a cloud one
+([data](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/state-speed.json)):
+
+| Binary | Before | Now | Ruckig |
+|---|---:|---:|---:|
+| `velocity_state` | 228 µs | 7.6 µs | 8.0 µs |
+| `position_state` | 259 µs | 6.8 µs | 6.7 µs |
+
+*Table 5b. Median time per case of the two faster solvers.*
+
+`position_jerk_general` takes 81 to 359 µs a call on average, by class of input, on a native x86-64 machine
+([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_general/NOTES.md#running-time)). `multi_axis` has been timed only
+under emulation: 1.7 ms for 7 axes and 7.7 ms for 30 in its mode `together`
+([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md#running-time)).
+
 The first five figures compare unlike programs: each binary solves one fixed one-axis problem and returns a compact
-record, whereas Ruckig's `calculate` is a general solver for arbitrary states and many axes. The three moving-state
-binaries are 11 to 54 times slower than Ruckig: they search for each duration among the binary64 numbers and decide
-every probe in exact arithmetic. Boundary inputs are slower still; the slowest found for `position_jerk_state` took
-about 15 ms under emulation. The closed-form solvers became slower with the wider input range (4.3 to 7.6 ns for
+record, whereas Ruckig's `calculate` is a general solver for arbitrary states and many axes. `position_jerk_state`
+is 11 times slower than Ruckig: it searches for each duration among the binary64 numbers and decides every probe in
+exact arithmetic. Boundary inputs are slower still: the slowest found took about 15 ms for `position_jerk_state` (under
+emulation) and 14 ms for `position_jerk_general`. The closed-form solvers became slower with the wider input range (4.3 to 7.6 ns for
 `velocity`, 8.5 to 10.8 for `position`, 13.5 to 16.3 for `scurve`, 25.5 to 27.1 for `brake`; `position_jerk` is
 unchanged). No running time is proved.
 

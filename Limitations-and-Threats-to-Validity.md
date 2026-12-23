@@ -6,12 +6,14 @@
   refused with `ErrorInvalidInput` or `ErrorTrajectoryDuration`.
 - **Tolerances grow with the limits.** The end state is reached only within a tolerance relative to the limits. At
   limits near $`10^9`$ and moves near $`7\cdot10^3`$ s the position allowance is about $`0.0125`$ units of length, and
-  observed misses reach $`2\cdot10^{-3}`$. Where Ruckig answers the same input, its end states are often closer
+  observed misses reach $`2\cdot10^{-3}`$. For `position_jerk_general` the allowance is wider, about $`0.8`$ units at
+  that extreme; its measured errors stay below 2 % of it. Where Ruckig answers the same input, its end states are often closer
   ([section 4.4](Evaluation#44-comparison-with-ruckig)).
 - **Braking accuracy.** The stop's duration is proved within $`8\cdot2^{-52}`$ of the optimum and measured at up to
   $`5.94`$; Ruckig's is typically closer.
-- **Speed.** The three moving-state binaries take 38 to 150 µs per call, 11 to 54 times as long as Ruckig
-  ([section 4.5](Evaluation#45-speed)), and nothing is proved about running time.
+- **Speed.** For jerk-limited moves between moving states, `position_jerk_state` takes 38 µs per call, 11 times as long as
+  Ruckig, and `position_jerk_general` 81 to 359 µs on average by class of input. `multi_axis` takes milliseconds under
+  emulation ([section 4.5](Evaluation#45-speed)). Nothing is proved about running time.
 
 ## 5.2 Trusted base
 
@@ -27,6 +29,7 @@ A reader of the results relies on the following without machine proof, or on pro
 | The semantics of Rattle's intermediate representation, the logic, the standard library's contracts | Definitions |
 | The model of x86 and Linux | [Tested, not proved](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md#the-machine) |
 | The `rattle` executable, its bootstrap, Bazel and caches | The backend's source is verified, the executable that runs is not |
+| The code around the library | [Not proved](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md#what-no-proof-covers): the step that joins the crates into one shared library, the C header and the Python package |
 | The toolchain used in continuous integration | A [prebuilt community archive, pinned by checksum](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/rattle.yml), to avoid the hours-long compiler build |
 
 Rattle is a [research preview that is not security audited](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md)
@@ -40,13 +43,21 @@ The Lean axiom check in continuous integration fails on any axiom other than `pr
 - **Input and output.** Parsing, printing and the diagnostic replay in `main.rt` have no contracts.
 - **Execution.** The contracts say nothing about running time, memory use or side channels, and a verified program can
   still [abort on resource exhaustion](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md#what-a-verified-build-guarantees).
-- **Use of a profile.** The guarantees concern the exact real motion described by the returned numbers. A controller that
-  evaluates that motion in floating point, samples it or tracks it is outside them.
+- **Use of a profile.** The solvers' guarantees concern the exact real motion described by the returned numbers. The
+  library's contract [extends them to its samples](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md#what-is-proved), with $`2\cdot10^{-12}`$ of relative room on the
+  acceleration limit and, in position control until the motion ends, on the speed limit. It does not state the jerk limit
+  for differences of rounded samples. A controller that evaluates a profile with other code, or tracks it, is outside the
+  guarantees.
+- **Optimality through the library.** `plan` answers under the contract of the solver it chooses. For rest-to-rest moves
+  without a jerk limit, the contract it uses leaves out the optimality clause, which is proved of the solver itself.
 - **Which motion.** Optimality concerns the duration. The specifications do not select among several optimal motions.
-- **Durations other than the optimum.** `position_jerk` and the `_state` crates have no `with_duration`. For jerk-limited
+- **Durations other than the optimum.** Only `velocity`, `position` and `scurve` have `with_duration`. For jerk-limited
   rest-to-rest moves the set of feasible durations is not characterized in Lean.
-- **Missing solvers.** There is no binary for the general jerk-limited move, for synchronized axes or for blends, and no
-  control-loop library ([specification only](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/library-and-online-loop.md)).
+- **Missing solvers.** There is no binary for blends or for several axes that start or end in motion. The library treats
+  one axis and has no control loop: it plans and samples, and does not replan from cycle to cycle
+  ([specification](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/library-and-online-loop.md)). Position limits are not supported.
+- **Exactly equal durations.** `multi_axis` in its mode `together` proves the axes' durations equal within a factor
+  $`1 + 2^{-52}`$, not exactly.
 - **Blends.** Several cases remain open. For a blend zone under an acceleration limit, Lean proves the
   full-speed blend optimal for turns $`\theta \le 120^\circ`$
   ([`zone_isLeast`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/lean/Trajectories/BlendZone.lean#L1299-L1305))
@@ -76,7 +87,8 @@ recorded effort or cost. It shows that such artifacts were produced; it does not
 agents produce them.
 
 **Measurements.** The test inputs come from generators written within the project. Continuous integration proves the
-crates but does **not** run the case files on the built binaries; the measurements come from
+crates, and runs case files only for `multi_axis` and the library, **not** for the other nine binaries; the measurements
+come from
 [local runs](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh), tied to binaries by their SHA-256, mostly under x86-64 emulation. The
 reference computations are ordinary code and can be wrong themselves: while these measurements were made, an optimum
 evaluated with 100 decimal digits turned out wrong in every digit on inputs that mix subnormal and ordinary numbers, and

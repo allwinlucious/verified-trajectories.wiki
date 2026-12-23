@@ -4,20 +4,22 @@
 
 ## Abstract
 
-A motion planner decides how a robot joint accelerates and brakes within its velocity, acceleration and jerk limits. We
-report on a project in which AI agents produced such planners together with machine-checked proofs. For eight one-axis
-problems the chain consists of a written specification; a proof in Lean 4 that an explicit motion is time-optimal over
+A motion planner decides how a robot joint accelerates and brakes within its velocity, acceleration and jerk limits. This
+report describes a project in which AI agents produced such planners together with machine-checked proofs. For nine
+one-axis problems the chain consists of a written specification; a proof in Lean 4 that an explicit motion is time-optimal over
 the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) whose contracts are proved, down to
 IEEE 754 binary64 rounding, to keep the limits, reach the target and return a duration within a stated bound of the
 optimum; and an x86-64 binary produced by Rattle's verified backend. The Lean optimality theorems are restated by hand
-in AnTT, the proof language of Rattle, and proved again there. The proved duration errors are at most $`8 \cdot 2^{-52}`$
-relative, plus at most $`4 \cdot 2^{-1074}`$ absolute. All eight accept limits in $`[10^{-6}, 10^9)`$ and motions of
-at most $`7 \cdot 10^3`$ s. On 714,391 test cases every answer passed a strict checker, and on the 360,827 cases that
-have an optimum to compare with, every duration lay within its bound. A comparison with the Ruckig library on 407,285
+in AnTT, the proof language of Rattle, and proved again there. A tenth binary moves several axes together from rest to
+rest, and a library plans and samples motions of one axis from Python, C, C++ and Rust. The proved duration errors of
+the one-axis binaries are at most $`8 \cdot 2^{-52}`$ relative, plus an underflow term. All ten accept limits in
+$`[10^{-6}, 10^9)`$ and motions of at most $`7 \cdot 10^3`$ s. For eight of them, every answer on 714,391 test cases
+passed a strict checker, and on the 360,827 cases that have an optimum to compare with, every duration lay within its
+bound. A comparison with the Ruckig library on 407,285
 inputs shows agreement on ordinary inputs, disagreements at the edges of the range, and places where the verified
-binaries are worse: less accurate stops, larger end-state errors at very large limits and, for moving states, 11 to 54
-times the running time. The scope is narrow: the binaries are test programs rather than a library, they treat one axis,
-the step from Lean to AnTT is checked only by human reading, and Rattle, its proof checker and its machine model belong
+binaries are worse: less accurate stops, larger end-state errors at very large limits and, for jerk-limited moves between
+moving states, 11 times the running time. The scope is narrow: the library treats one axis and has no control loop,
+several axes move only from rest to rest, the step from Lean to AnTT is checked only by human reading, and Rattle, its proof checker and its machine model belong
 to the trusted base.
 
 <picture>
@@ -34,7 +36,7 @@ to the trusted base.
 | Section | Subject |
 |---|---|
 | [1. Introduction and contribution](Introduction) | Motivation, question, contributions, scope |
-| [2. Problem definition and guarantees](Problem-Definition) | Notation, the eight problems, what is proved about each binary |
+| [2. Problem definition and guarantees](Problem-Definition) | Notation, the problems, what is proved about each binary |
 | [3. Method](Method) | Specification, Lean, AnTT and Rattle, the binary, the agents, one worked example |
 | [4. Evaluation](Evaluation) | Verification status, size, accuracy, comparison, speed, errors found |
 | [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity) | Shortfalls, trusted base, what is not proved |

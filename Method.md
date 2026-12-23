@@ -41,14 +41,16 @@ a_{\min}\,(s - r) \;\le\; v(s) - v(r) \;\le\; a_{\max}\,(s - r), \qquad 0 \le r 
 
 in place of a Lebesgue integral of a bounded control. Each specification argues that every Lean motion yields an AnTT
 motion. The [side-by-side guide](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/lean-to-antt.md)
-pairs the two statements for all eight crates; a
+pairs the two statements for the nine one-axis crates; a
 [test](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/test_lean_antt_doc.py) in continuous
 integration keeps its excerpts equal to the sources. It does not check that the two statements mean the same.
 
 The code is binary64. Its proof has to bound every rounding, underflow included. Two techniques appear in the crates:
 closed-form formulas with error analysis (the five crates from `velocity` to `brake`), and a search over binary64 words
-in which each comparison is decided exactly on dyadic rationals (the three `_state` crates, for example
-[`velocity_state`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md)). The
+in which each comparison is decided exactly on dyadic rationals (the three `_state` crates, `position_jerk_general` and
+`multi_axis`). In [`velocity_state`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md), `position_state` and
+`position_jerk_general` the search first tries a floating-point guess. Nothing is assumed about the guess: a wrong one costs
+time, not accuracy. The
 closed-form crates use exact arithmetic too, but only where rounding cannot settle a yes-or-no question, such as whether
 a motion fits in $`7\cdot10^3`$ s.
 
@@ -63,6 +65,10 @@ high-precision arithmetic ([`tests/`](https://github.com/allwinlucious/verified-
 [[2](References)] is run through its public API, at a pinned commit
 ([harness](https://github.com/allwinlucious/verified-trajectories/tree/main/oracle/ruckig)), as an independent check
 that the specification says the intended thing.
+
+The library [`motion`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md) calls the solver crates and has contracts of its own.
+Its tests plan 1,182 motions and compare their durations with Ruckig's. The step that joins the proved crates into one
+shared library, the C header and the Python package are not proved.
 
 ## 3.5 How the agents did it
 
@@ -83,6 +89,8 @@ with its safety proof was written in 20 minutes and `position_jerk` in 30, and t
 **Gate.** No agent decides whether something is proved. A build fails on an unproved obligation, and the continuous
 integration of the crates also
 [rejects unproved modules and declared axioms](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/rattle.yml).
+The promises themselves are recorded in [`statements/`](https://github.com/allwinlucious/verified-trajectories/tree/main/statements):
+a contract that changes without its record, for example a weakened `ensures`, also fails the run.
 
 **Checking that bounds are not vacuous or loose.** For several crates the notes record that tightening a constant of the
 error bound makes the build fail; for `velocity_state` and `position_jerk_state` they also give concrete inputs that exceed the
@@ -91,7 +99,7 @@ tighter bound
 
 ## 3.6 Worked example: from theorem to code
 
-We follow one guarantee of the simplest solver, `velocity`: the axis goes from velocity $`v_0`$ to $`v_f`$ with
+This section follows one guarantee of the simplest solver, `velocity`: the axis goes from velocity $`v_0`$ to $`v_f`$ with
 acceleration in $`[a_{\min}, a_{\max}]`$, and the claim is $`T^* = (v_f - v_0)/a^*`$, where $`a^*`$ is the limit in the
 direction of travel.
 
