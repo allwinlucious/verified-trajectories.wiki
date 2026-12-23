@@ -155,7 +155,9 @@ unchanged). No running time is proved.
 ## 4.6 Demonstration
 
 One [robot demo](Robot-Demos), a camera carriage on a linear rail, replays answers recorded from `position_jerk` and
-`position_jerk_state`. The multi-joint demos are not planned by verified code.
+`position_jerk_state`. The two-joint arm, Franka arm and humanoid demos replay answers recorded from
+[`multi_axis`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md); the gantry
+demo is planned by Ruckig, not by verified code.
 
 ## 4.7 Errors found in the specifications
 
