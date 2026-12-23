@@ -11,12 +11,14 @@ the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) wh
 IEEE 754 binary64 rounding, to keep the limits, reach the target and return a duration within a stated bound of the
 optimum; and an x86-64 binary produced by Rattle's verified backend. The Lean optimality theorems are restated by hand
 in AnTT, the proof language of Rattle, and proved again there. The proved duration errors are at most $`8 \cdot 2^{-52}`$
-relative, plus at most $`4 \cdot 2^{-1074}`$ absolute. On 262,593 test cases every answer passed a strict checker, and
-on the 161,629 cases that have an optimum to compare with, every duration lay within its bound. The scope is narrow: the
-binaries are proved for an [earlier input range](Limitations-and-Threats-to-Validity#51-the-binaries-implement-an-earlier-input-range)
-than the specifications now state, they are test programs rather than a library, they treat one axis, the step from
-Lean to AnTT is checked only by human reading, and Rattle, its proof checker and its machine model belong to the trusted
-base.
+relative, plus at most $`4 \cdot 2^{-1074}`$ absolute. All eight accept limits in $`[10^{-6}, 10^9)`$ and motions of
+at most $`7 \cdot 10^3`$ s. On 714,391 test cases every answer passed a strict checker, and on the 360,827 cases that
+have an optimum to compare with, every duration lay within its bound. A comparison with the Ruckig library on 407,285
+inputs shows agreement on ordinary inputs, disagreements at the edges of the range, and places where the verified
+binaries are worse: less accurate stops, larger end-state errors at very large limits and, for moving states, 11 to 54
+times the running time. The scope is narrow: the binaries are test programs rather than a library, they treat one axis,
+the step from Lean to AnTT is checked only by human reading, and Rattle, its proof checker and its machine model belong
+to the trusted base.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/moves-dark.png">
@@ -25,7 +27,7 @@ base.
 
 *Figure 1. Three motions computed by the verified binaries. The curves are exact integrals of the returned phases
 ([inputs and phases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json),
-[plot script](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.py)).*
+[plot script](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh)).*
 
 ## Contents
 
@@ -35,7 +37,7 @@ base.
 | [2. Problem definition and guarantees](Problem-Definition) | Notation, the eight problems, what is proved about each binary |
 | [3. Method](Method) | Specification, Lean, AnTT and Rattle, the binary, the agents, one worked example |
 | [4. Evaluation](Evaluation) | Verification status, size, accuracy, comparison, speed, errors found |
-| [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity) | Earlier input range, trusted base, what is not proved |
+| [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity) | Shortfalls, trusted base, what is not proved |
 | [6. Related work](Related-Work) | Trajectory generation, verified robotics and numerics, agents and proofs |
 | [7. Conclusion and future work](Conclusion-and-Future-Work) | Findings and open items |
 | [8. References](References) | Sources |
@@ -43,10 +45,10 @@ base.
 | [B. Robot demos](Robot-Demos) | Simulator renderings, and which of them use verified code |
 
 Links to source lines are pinned to commit
-[`151b888`](https://github.com/allwinlucious/verified-trajectories/tree/151b888380c61b9f584ebde344aeb6da75868095). Other
+[`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). Other
 links follow the `main` branch.
 
 The project is independent and not affiliated with Anthropic or with the authors of
-[Ruckig](https://github.com/pantor/ruckig). It contains no Ruckig code. It is
-[MIT licensed](https://github.com/allwinlucious/verified-trajectories/blob/main/LICENSE); the Rattle agent skills in
-[`.claude/skills/`](https://github.com/allwinlucious/verified-trajectories/tree/main/.claude/skills) are Apache-2.0.
+[Ruckig](https://github.com/pantor/ruckig). It contains no Ruckig code. It is free for noncommercial
+use under [PolyForm Noncommercial](https://github.com/allwinlucious/verified-trajectories/blob/main/LICENSE), and [commercial use needs a paid license](https://github.com/allwinlucious/verified-trajectories/blob/main/COMMERCIAL.md); the
+Rattle agent skills in [`.claude/skills/`](https://github.com/allwinlucious/verified-trajectories/tree/main/.claude/skills) are Apache-2.0.

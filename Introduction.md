@@ -38,7 +38,7 @@ flowchart LR
 1. **Time-optimality theorems in Lean 4** for one-axis problems with velocity, acceleration and jerk limits, up to the
    case of arbitrary start and target states, together with braking, partial results for synchronized axes, and results
    on blends through a corner
-   ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/main/lean), 274 public theorems listed in the
+   ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/main/lean), 352 public theorems listed in the
    [axiom check](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/scripts/CheckAxioms.lean)).
 2. **Eight verified one-axis solvers** in Rattle, each with a proof that the returned motion keeps the limits, reaches the
    target within a stated tolerance, and has a duration within a stated bound of the real optimum under binary64
@@ -54,8 +54,8 @@ We did not carry out a systematic literature review, and we make no claim of pri
 
 The verified binaries solve problems for **one joint**. They are command-line programs that read text, not a library
 that a controller can call. Synchronized axes and corner blends have partly proved mathematics and no program. No binary
-exists for the general jerk-limited move between arbitrary states. The binaries also implement an earlier input range
-than the current specifications state. [Section 5](Limitations-and-Threats-to-Validity) gives the details.
+exists for the general jerk-limited move between arbitrary states. The three solvers for moving states are much slower
+than Ruckig ([section 4.5](Evaluation#45-speed)). [Section 5](Limitations-and-Threats-to-Validity) gives the details.
 
 ---
 Previous: [Abstract](Home) · Next: [2. Problem definition and guarantees](Problem-Definition)

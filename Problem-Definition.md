@@ -122,7 +122,11 @@ $`(\max(v_0, v_f), V)`$. These moves may first travel away from the target or ov
 
 ## 2.9 What is proved about a binary
 
-Let $`\mathcal I`$ be the set of binary64 inputs that a crate's contract covers. For every input in $`\mathcal I`$:
+All eight crates accept the same kind of input. Every positive limit, and the magnitude of a negative one, lies in
+$`[10^{-6}, 10^9)`$; a motion lasts at most $`T_{\max} = 7\cdot10^3`$ s; states and displacements are finite binary64
+numbers that satisfy the problem's own conditions, with no other cap. A solver answers every other input with
+`ErrorInvalidInput`, and a valid input whose motion would be longer than $`T_{\max}`$ with `ErrorTrajectoryDuration`.
+Let $`\mathcal I`$ be the inputs for which a solver returns a profile. For every input in $`\mathcal I`$:
 
 - **Totality.** The solver terminates without panicking and returns finite numbers.
 - **Safety.** The returned motion, replayed in exact real arithmetic, keeps the limits up to a stated rounding
@@ -135,20 +139,27 @@ Let $`\mathcal I`$ be the set of binary64 inputs that a crate's contract covers.
 
 - **Prescribed duration** (`velocity`, `position`, `scurve` only). `with_duration` returns a profile of exactly the
   requested duration when one exists; near the boundary of feasibility the contract states a margin.
+- **Refusals.** `ErrorTrajectoryDuration` is returned only when $`T^* > T_{\max}`$, decided exactly. The one exception is
+  `position_jerk_state`, which may also refuse a move whose $`T^*`$ is within its duration error bound below $`T_{\max}`$,
+  because its rounded phases would add up to more.
 
-The constants and allowances of the current binaries are as follows. All are relative to the **earlier**
-specifications ([section 5.1](Limitations-and-Threats-to-Validity#51-the-binaries-implement-an-earlier-input-range)).
+The constants and allowances are as follows. $`u = 2^{-53}`$, $`\eta = 2^{-1074}`$, $`T`$ is the returned duration, and each
+limit or target condition is stated over the exact values of the returned binary64 numbers, except where noted.
 
 | Binary | $`c`$ | $`d`$ | Limit allowance | Target tolerance | Contract and proof notes |
 |---|---:|---:|---|---|---|
-| `velocity` | 2 | 1 | none for `fastest`; $`10^{-12}`$ relative for `with_duration` | velocity error below $`10^{-8}`$, computed in binary64 | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md) |
-| `position` | 8 | 1 | peak velocity $`(1 + 10^{-12})V`$ | distance error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position/NOTES.md) |
-| `scurve` | 8 | 1 | peak acceleration $`(1 + 10^{-12})A`$ | velocity error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/scurve/NOTES.md) |
-| `position_jerk` | 8 | 1 | peaks $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | distance error below $`10^{-8}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk/NOTES.md) |
-| `brake` | 8 | 4 | $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | end velocity and acceleration below $`10^{-8}`$; $`\hat T \le T_{\text{stop}}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake/NOTES.md) |
-| `velocity_state` | 1 | 3 | $`(1 + 10^{-12})A`$ | acceleration below $`10^{-8}`$; velocity below $`\max(10^{-8},\ 3\cdot10^{-15} A^2/J)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md) |
-| `position_state` | 1 | 3 | $`(1 + 10^{-12})V`$ | velocity below $`10^{-8}`$; position below $`\max(10^{-8},\ 3\cdot10^{-15} V^2/A)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_state/NOTES.md) |
-| `position_jerk_state` | 1 | 4 | $`(1 + 10^{-12})`$ times $`A`$, $`V`$ | velocity below $`2\cdot10^{-9}`$; position below $`10^{-9} + 10^{-14} V \hat T`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state/NOTES.md) |
+| `velocity` | 2 | 1 | none for `fastest`; relative $`2^{-50}`$ for `with_duration` | velocity error below $`\max(10^{-8},\ 8u\max(\lvert v_0\rvert, \lvert v_f\rvert))`$, computed in binary64 | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md) |
+| `position` | 8 | 1 | peak velocity $`(1 + 10u)V`$ | distance error below $`\max(10^{-8},\ 12uD)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position/NOTES.md) |
+| `scurve` | 8 | 1 | peak acceleration $`(1 + 2^{-50})A`$ | velocity error below $`2^{-49}\lvert\Delta v\rvert + 2^{-900}`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/scurve/NOTES.md) |
+| `position_jerk` | 8 | 1 | peaks $`(1 + 5u)`$ times $`A`$, $`V`$ | distance error below $`\max(10^{-8},\ 8uD)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk/NOTES.md) |
+| `brake` | 8 | 4 | none | $`\lvert v(T)\rvert \le 75uV + 4\eta\max(1,V)`$, $`\lvert a(T)\rvert \le 22uA + 4\eta\max(1,A)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake/NOTES.md) |
+| `velocity_state` | 1 | 3 | $`(1 + 4u)A`$ | acceleration error $`4uA`$; velocity error $`8uAT + 8\eta\max(1,A)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md) |
+| `position_state` | 1 | 3 | $`(1 + 4u)V`$ | velocity error $`4uV`$; position error $`8uVT + 8\eta\max(1,V)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_state/NOTES.md) |
+| `position_jerk_state` | 1 | 4 | $`(1 + 4u)`$ times $`A`$, $`V`$ | velocity error $`16uV + 10^7\eta\max(1,V)`$; position error $`16uVT + 8\eta\max(1,V)`$ | [notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state/NOTES.md) |
+
+The tolerances are relative to the values, because no fixed decimal holds across this range in binary64. For the same
+reason an allowance proportional to $`VT`$ can exceed a small displacement: at $`V = 10^9`$ and $`T = 7\cdot10^3`$ s it is
+about $`0.0125`$ units of length ([section 5.3](Limitations-and-Threats-to-Validity#53-what-the-guarantees-permit)).
 
 ---
 Previous: [1. Introduction](Introduction) · Next: [3. Method](Method)

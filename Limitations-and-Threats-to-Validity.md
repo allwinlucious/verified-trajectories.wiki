@@ -1,36 +1,17 @@
 # 5. Limitations and threats to validity
 
-## 5.1 The binaries implement an earlier input range
+## 5.1 Where the binaries fall short
 
-The current specifications state a **target**: positive limits in $`[10^{-6}, 10^9)`$, durations of at most
-$`7\cdot10^3`$ s, an error for anything else, and accuracy bounds relative to the values. **No binary implements this
-yet.** The proofs cover the earlier specifications
-([as of commit `9d6362e`](https://github.com/allwinlucious/verified-trajectories/tree/9d6362ef1cbe5fa57fff555b7047777ce8e21219/spec)):
-
-| Binary | Positive limits | States and displacement | Durations |
-|---|---|---|---|
-| `velocity` | $`[10^{-6}, 10^6]`$ | $`\lvert v_0\rvert, \lvert v_f\rvert \le 10^6`$ | up to $`10^{13}`$ s |
-| `position` | $`[10^{-6}, 10^6]`$ | $`0 \le D \le 2000`$ | up to $`10^{13}`$ s |
-| `scurve` | $`[10^{-6}, 10^6]`$ | $`\lvert v_0\rvert, \lvert v_f\rvert \le 2000`$ | up to $`10^{13}`$ s |
-| `position_jerk` | $`[10^{-6}, 10^6]`$ | $`0 \le D \le 2000`$ | up to $`10^{13}`$ s |
-| `brake` | $`[10^{-6}, 10^6]`$ | stoppable states | below $`10^{13}`$ s |
-| `velocity_state` | $`[10^{-6}, 10^6]`$ | $`\lvert v_0\rvert, \lvert v_f\rvert \le 2000`$ | up to $`10^{13}`$ s |
-| `position_state` | $`[10^{-6}, 10^6]`$ | $`\lvert D\rvert \le 10000`$ | up to $`10^{13}`$ s |
-| `position_jerk_state` | $`[10^{-6}, 10^6]`$ | $`\lvert D\rvert \le 2000`$ | up to $`10^{13}`$ s |
-
-*Table 7. Proved input domains; exact statements are in each crate's `specs/` and `NOTES.md`
-([summary](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/verified-code.md)).*
-
-The fixed tolerances of the earlier specifications can be weak on extreme inputs. For `position_jerk_state` on a
-reversal lasting about $`4\cdot10^{12}`$ s, exact replay of the returned profile ends near $`-180`$ when the target is $`1`$,
-about 181 units of length away, and the contract permits it because the allowance there is about 40,000
-([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_state/NOTES.md)). The
-target specification rejects that duration. Closing the gap requires new code and new proofs
-([plan](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/input-range-work.md),
-[derivation of the new bounds](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/wide-limit-bounds.md)).
-
-Invalid input is not reported uniformly. `brake` returns a profile with all durations zero, `velocity`, `position` and
-`scurve` print `none`, and `position_jerk` and the three `_state` programs abort.
+- **Range.** Limits must lie in $`[10^{-6}, 10^9)`$ and a motion may last at most $`7\cdot10^3`$ s. Everything else is
+  refused with `ErrorInvalidInput` or `ErrorTrajectoryDuration`.
+- **Tolerances grow with the limits.** The end state is reached only within a tolerance relative to the limits. At
+  limits near $`10^9`$ and moves near $`7\cdot10^3`$ s the position allowance is about $`0.0125`$ units of length, and
+  observed misses reach $`2\cdot10^{-3}`$. Where Ruckig answers the same input, its end states are often closer
+  ([section 4.4](Evaluation#44-comparison-with-ruckig)).
+- **Braking accuracy.** The stop's duration is proved within $`8\cdot2^{-52}`$ of the optimum and measured at up to
+  $`5.94`$; Ruckig's is typically closer.
+- **Speed.** The three moving-state binaries take 38 to 150 µs per call, 11 to 54 times as long as Ruckig
+  ([section 4.5](Evaluation#45-speed)), and nothing is proved about running time.
 
 ## 5.2 Trusted base
 
@@ -66,13 +47,12 @@ The Lean axiom check in continuous integration fails on any axiom other than `pr
   rest-to-rest moves the set of feasible durations is not characterized in Lean.
 - **Missing solvers.** There is no binary for the general jerk-limited move, for synchronized axes or for blends, and no
   control-loop library ([specification only](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/library-and-online-loop.md)).
-- **Blends.** Several cases remain open. In particular, for a blend zone under an acceleration limit, Lean proves the
-  full-speed blend optimal for $`\cos(\theta/2) \ge 0.51`$, that is $`\theta \le 118.7^\circ`$
-  ([`zone_isLeast`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/lean/Trajectories/BlendZone.lean#L1041-L1046)),
-  and not optimal for $`\theta > 120^\circ`$
-  ([`zone_not_optimal`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/lean/Trajectories/BlendSharp.lean#L324-L329)).
-  Between the two, the [specification states the theorem](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/blend.md)
-  for all $`\theta < 120^\circ`$ and argues it, but Lean does not prove it.
+- **Blends.** Several cases remain open. For a blend zone under an acceleration limit, Lean proves the
+  full-speed blend optimal for turns $`\theta \le 120^\circ`$
+  ([`zone_isLeast`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/lean/Trajectories/BlendZone.lean#L1299-L1305))
+  and not optimal for $`\theta > 120^\circ`$ where the turn has room
+  ([`zone_not_optimal`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/lean/Trajectories/BlendSharp.lean#L321-L329)). The fastest blend above
+  $`120^\circ`$ is [described and computed](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/blend.md), not proved.
 
 ## 5.4 Threats to validity
 
@@ -95,10 +75,14 @@ entered the specification in the same commit as the binary
 recorded effort or cost. It shows that such artifacts were produced; it does not measure how reliably or how cheaply
 agents produce them.
 
-**Measurements.** The test corpora come from the earlier input range and from generators written within the project.
-Continuous integration proves the crates but does **not** run the case files on the built binaries; the measurements
-come from a [local run](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh), tied to
-binaries by their SHA-256.
+**Measurements.** The test inputs come from generators written within the project. Continuous integration proves the
+crates but does **not** run the case files on the built binaries; the measurements come from
+[local runs](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh), tied to binaries by their SHA-256, mostly under x86-64 emulation. The
+reference computations are ordinary code and can be wrong themselves: while these measurements were made, an optimum
+evaluated with 100 decimal digits turned out wrong in every digit on inputs that mix subnormal and ordinary numbers, and
+is now recomputed with 1,000 digits where it disagrees with the answer. The comparison with Ruckig is exact on the
+binaries' side; on Ruckig's side it relies on the values Ruckig reports and, for end states and limits, on replaying the
+phases returned by its Python package where that gives bit-identical durations.
 
 **Review.** The reviews recorded in the repository were performed by other agents. They are not a substitute for human
 review of the statements, and this report is not peer reviewed.

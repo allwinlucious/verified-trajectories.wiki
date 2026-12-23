@@ -15,7 +15,8 @@ library.
 </picture>
 
 The demo replays the [recorded answers](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/rail/answers.json)
-of `position_jerk` and `position_jerk_state`. Each move is time-optimal between its two states to within the proved
+of `position_jerk` and `position_jerk_state` (the current binaries give the same answers as those first recorded). Each
+move is time-optimal between its two states to within the proved
 bound; the sequence as a whole is not claimed to be, since the intermediate points and speeds were chosen by hand
 ([details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/rail/README.md)).
 

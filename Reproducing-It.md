@@ -19,7 +19,9 @@ Everything runs in Docker, on Linux or macOS, from a clone of the repository. Th
 | The Lean proofs | `cd lean`, then `docker compose run --rm lean sh -c 'lake exe cache get && lake build && lake env lean scripts/CheckAxioms.lean'` | a download of about 5 GB |
 | Ruckig against the specifications | [these commands](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/reproduce.md#the-tests) | a few minutes |
 | The binaries and their proofs | [build Rattle, then the crates](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/reproduce.md#the-rattle-binaries) | x86-64 Linux; 32 GB of memory and 3–6 hours to build the compiler, once |
-| The measurements of [section 4.3](Evaluation#43-accuracy-against-the-proved-bounds) | [`tools/readme_figures.sh`](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh) | the built crates; about a minute |
+| The accuracy measurements of [section 4.3](Evaluation#43-accuracy-against-the-proved-bounds) | [`tools/readme_figures.sh`](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh) | the built crates; a few minutes |
+| The comparison of [section 4.4](Evaluation#44-comparison-with-ruckig) | [`tools/ruckig_range.sh`](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/ruckig_range.sh), then [`tools/ruckig_replay.py`](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/ruckig_replay.py) | the built crates; under an hour |
+| The speed of [section 4.5](Evaluation#45-speed) | [`jobs/bench_job.sh`](https://github.com/allwinlucious/verified-trajectories/blob/main/jobs/bench_job.sh) | native x86-64 Linux |
 
 On macOS, Lean may run out of file handles when it checks modules in parallel;
 [building one module at a time](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/reproduce.md#the-lean-proofs)

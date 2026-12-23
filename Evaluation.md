@@ -1,133 +1,156 @@
 # 4. Evaluation
 
 We ask what is verified, how large it is, how close the binaries come to their proved bounds, how they relate to an
-independent implementation, and what the process found. Proofs establish the guarantees; the measurements in this
-section do not add to them.
+independent implementation, how fast they are, and what the process found. Proofs establish the guarantees; the
+measurements in this section do not add to them. All measurements were made on 2026-12-23 on binaries built from the
+sources of commit [`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). Except for [section 4.5](#45-speed), the x86-64 binaries ran under
+emulation on an Apple Silicon Mac, which affects running time but not the numbers they return.
 
 ## 4.1 Verification status
 
 | Binary | Main Lean theorems | Crate | Proved duration bound | Cases passed |
 |---|---|---|---|---:|
-| `velocity` | `Velocity1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity) | $`2\cdot2^{-52}\,T^* + \eta`$ | 81,079 |
-| `position` | `Position1D.fastest_isLeast`, `exists_moves_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position) | $`8\cdot2^{-52}\,T^* + \eta`$ | 40,126 |
-| `scurve` | `Jerk1D.fastest_isLeast`, `exists_changes_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/scurve) | $`8\cdot2^{-52}\,T^* + \eta`$ | 40,273 |
-| `position_jerk` | `PositionJerk1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk) | $`8\cdot2^{-52}\,T^* + \eta`$ | 20,259 |
-| `brake` | `Brake.optimal_stop`, `exists_stop` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/brake) | $`8\cdot2^{-52}\,T^* + 4\eta`$ | 20,148 |
-| `velocity_state` | `VelocityState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity_state) | $`2^{-52}\,T^* + 3\eta`$ | 20,310 |
-| `position_state` | `PositionState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_state) | $`2^{-52}\,T^* + 3\eta`$ | 20,352 |
-| `position_jerk_state` | `PositionJerkState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_state) | $`2^{-52}\,T^* + 4\eta`$ | 20,046 |
+| `velocity` | `Velocity1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity) | $`2\cdot2^{-52}\,T^* + \eta`$ | 174,081 |
+| `position` | `Position1D.fastest_isLeast`, `exists_moves_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position) | $`8\cdot2^{-52}\,T^* + \eta`$ | 119,681 |
+| `scurve` | `Jerk1D.fastest_isLeast`, `exists_changes_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/scurve) | $`8\cdot2^{-52}\,T^* + \eta`$ | 72,797 |
+| `position_jerk` | `PositionJerk1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk) | $`8\cdot2^{-52}\,T^* + \eta`$ | 51,549 |
+| `brake` | `Brake.optimal_stop`, `exists_stop` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/brake) | $`8\cdot2^{-52}\,T^* + 4\eta`$ | 58,693 |
+| `velocity_state` | `VelocityState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity_state) | $`2^{-52}\,T^* + 3\eta`$ | 90,670 |
+| `position_state` | `PositionState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_state) | $`2^{-52}\,T^* + 3\eta`$ | 68,208 |
+| `position_jerk_state` | `PositionJerkState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_state) | $`2^{-52}\,T^* + 4\eta`$ | 78,712 |
 
-*Table 1. The eight binaries. "Cases passed" counts the test cases of the
-[measurement run](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), 262,593 in
-total.*
+*Table 1. The eight binaries. All accept limits in $`[10^{-6}, 10^9)`$ and motions of at most $`7\cdot10^3`$ s. "Cases
+passed" counts the test cases of the [measurement run](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), 714,391 in total: the generated
+cases that continuous integration uses, random cases over the whole range and boundary cases.*
 
-For commit `151b888` the continuous-integration runs of the
-[Lean proofs](https://github.com/allwinlucious/verified-trajectories/actions/runs/51131794425), the
-[Rattle crates](https://github.com/allwinlucious/verified-trajectories/actions/runs/51131794546) and the
-[comparison with Ruckig](https://github.com/allwinlucious/verified-trajectories/actions/runs/51131794465) all succeeded.
+For commit `6fda969` the continuous-integration runs of the
+[Lean proofs](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490597), the [Rattle crates](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490600) and the
+[comparison of Ruckig with the specifications](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490661) all succeeded.
 
 ## 4.2 Size
 
 | Crate | Code and contracts (`src/`) | Definitions (`specs/`) | Proofs (`proofs/`) |
 |---|---:|---:|---:|
-| `velocity` | 179 | 109 | 952 |
-| `position` | 196 | 146 | 2,162 |
-| `scurve` | 230 | 238 | 2,368 |
-| `position_jerk` | 170 | 224 | 5,781 |
-| `brake` | 260 | 238 | 6,099 |
-| `velocity_state` | 329 | 152 | 837 |
-| `position_state` | 328 | 152 | 837 |
-| `position_jerk_state` | 613 | 253 | 5,030 |
-| **Total** | **2,305** | **1,512** | **24,066** |
+| `velocity` | 247 | 217 | 1,954 |
+| `position` | 479 | 239 | 3,192 |
+| `scurve` | 556 | 345 | 3,713 |
+| `position_jerk` | 510 | 359 | 9,634 |
+| `brake` | 611 | 366 | 8,056 |
+| `velocity_state` | 422 | 191 | 997 |
+| `position_state` | 418 | 193 | 997 |
+| `position_jerk_state` | 1,084 | 412 | 6,758 |
+| **Total** | **4,327** | **2,322** | **35,301** |
 
-*Table 2. Lines per crate at commit `151b888`, counted with `wc -l`, comments and blank lines included; `src/` includes
+*Table 2. Lines per crate at commit `6fda969`, counted with `wc -l`, comments and blank lines included; `src/` includes
 the unverified input and output.*
 
-The Lean development is 11,524 lines in 31 modules and one root file
-([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/151b888380c61b9f584ebde344aeb6da75868095/lean)).
-The Git history from the first commit to `151b888` spans 20 to 22 December 2026. The repository does not record agent
-effort, cost or human time, so we report none.
+The Lean development is 14,310 lines in 36 modules and one root file ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33/lean)). The Git history
+from the first commit to `6fda969` spans 20 to 23 December 2026. The repository does not record agent effort, cost or
+human time, so we report none.
 
 ## 4.3 Accuracy against the proved bounds
 
-Each returned duration was compared with $`T^*`$ evaluated from the specification in high precision, and expressed as a
-share of the error that the proof allows. Cases with a prescribed duration have no optimum to compare with and are
-excluded from the error statistics
-([method](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.py)).
+Each returned fastest duration was compared with $`T^*`$ evaluated from the specification in high precision, and
+expressed as a share of the error that the proof allows. Cases with a prescribed duration have no optimum to compare
+with and are excluded from the error statistics ([method](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/accuracy-dark.png">
-  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/accuracy-light.png" width="900" alt="For each of the eight binaries, the median and worst duration error as a share of the proved bound; all are below 100 percent">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/accuracy-light.png" width="900" alt="For each of the eight binaries, the median and worst duration error as a share of the proved bound; all are at most 100 percent">
 </picture>
 
 *Figure 3. Median (bar) and worst (dot) duration error as a share of the proved bound.*
 
-| Binary | Cases timed | Median | 99th percentile | Worst | Worst in ulp |
+| Binary | Cases timed | Median | 99th percentile | Worst | Worst, in $`2^{-52}\,T^*`$ |
 |---|---:|---:|---:|---:|---:|
-| `velocity` | 20,297 | 8.4 % | 33.2 % | 46.0 % | 0.92 |
-| `position` | 20,084 | 2.4 % | 8.4 % | 11.7 % | 1.14 |
-| `scurve` | 20,133 | 3.0 % | 10.9 % | 14.8 % | 2.14 |
-| `position_jerk` | 20,259 | 2.5 % | 10.6 % | 18.0 % | 1.90 |
-| `brake` | 20,148 | 49.8 % | 63.0 % | 73.5 % | 10.6 |
-| `velocity_state` | 20,310 | 34.7 % | 86.8 % | 99.6 % | 1.54 |
-| `position_state` | 20,352 | 34.6 % | 81.4 % | 98.5 % | 1.56 |
-| `position_jerk_state` | 20,046 | 25.1 % | 77.6 % | 95.4 % | 1.73 |
+| `velocity` | 29,820 | 6.8 % | 30.7 % | 46.6 % | 0.93 |
+| `position` | 46,891 | 2.3 % | 8.2 % | 11.8 % | 0.94 |
+| `scurve` | 45,147 | 2.7 % | 10.9 % | 14.8 % | 1.19 |
+| `position_jerk` | 44,219 | 2.2 % | 9.5 % | 15.8 % | 1.26 |
+| `brake` | 44,375 | 50.0 % | 62.1 % | 74.3 % | 5.94 |
+| `velocity_state` | 53,579 | 30.7 % | 87.1 % | over 99.9 % | 1.00 |
+| `position_state` | 45,212 | 31.6 % | 87.1 % | 98.5 % | 0.99 |
+| `position_jerk_state` | 51,584 | 27.0 % | 81.1 % | 98.5 % | 0.98 |
 
-*Table 3. Shares of the bound from
-[`readme-figures.json`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), which
-also records each binary's SHA-256; ulp figures from the
-[progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md).*
+*Table 3. Shares of the bound from [`readme-figures.json`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), which also records each
+binary's SHA-256.*
 
-Every one of the 161,629 timed cases lies within its bound. For the three `_state` binaries the worst case comes within
-5 % of the bound, so little of the allowance is unused there. The test cases were drawn from the earlier input range.
+Every one of the 360,827 timed cases lies within its bound. For the `velocity_state` binary the worst case is equal to
+the bound to within rounding of the share, and for the other two `_state` binaries it comes within 2 % of it, so those
+bounds cannot be tightened much.
 
 ## 4.4 Comparison with Ruckig
 
-Ruckig is an independent time-optimal trajectory generator [[1](References), [2](References)]. It serves here as a check
-on the specifications. Within the old test range the two agree apart from differences that the specifications and the
-progress log list.
+Ruckig is an independent time-optimal trajectory generator [[1](References), [2](References)]. It serves as a check on
+the specifications and as a point of reference. Each binary and Ruckig (at the pinned commit, through its public API)
+received the same inputs; only inputs that the binary answers are compared, 407,285 in all
+([full report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md), [script](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/ruckig_range.sh)).
 
-| Problem | Binary, worst duration error (ulp) | Ruckig, worst (ulp) | Remarks |
-|---|---:|---:|---|
-| velocity, acceleration limit | 0.92 | 0.92 | identical `fastest` durations on all 16,058 shared cases |
-| position, rest to rest | 1.14 | 1.57 | |
-| velocity, jerk limit | 2.14 | 2.50 | |
-| position, rest to rest, jerk limit | 1.90 | 4.56 | |
-| braking | 10.6 | 3.1 | Ruckig is closer on ordinary states; on 35 near-rest states it returns a wrong stop |
-| velocity, any state | 1.54 | — | one case where Ruckig returns 0 and about $`10^{-16}`$ s is required |
-| position, any state | 1.56 | 133 | known differences at a jump of $`T^*`$ excluded |
-| position, moving states | 1.73 | 50.7 | four known differences excluded |
+| Problem | Cases | Ruckig gives no answer | Binary, worst error | Median error, binary / Ruckig | Ruckig longer | Ruckig shorter |
+|---|---:|---:|---:|---:|---:|---:|
+| `velocity` | 92,544 | 673 | 0.93 | 0.18 / 0.18 | 0 | 0 |
+| `position` | 33,457 | 357 | 0.94 | 0.19 / 0.23 | 0 | 0 |
+| `scurve` | 42,602 | 558 | 1.19 | 0.19 / 0.17 | 0 | 0 |
+| `position_jerk` | 44,068 | 671 | 1.26 | 0.17 / 0.44 | 0 | 829 |
+| `brake` | 44,239 | 358 | 5.94 | 3.99 / 0.26 | 0 | 0 |
+| `velocity_state` | 53,579 | 3,859 | 1.00 | 0.35 / 0.30 | 12 | 1,086 |
+| `position_state` | 45,212 | 2,010 | 0.99 | 0.35 / 0.31 | 19 | 1,396 |
+| `position_jerk_state` | 51,584 | 1,982 | 0.98 | 0.30 / 0.34 | 993 | 1,366 |
 
-*Table 4. From the
-[progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md), the
-[comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md) and the
-crate notes. Ulp means $`2^{-52}`$ relative in most reports and the spacing at $`T^*`$ in the `_state` reports.*
+*Table 4. Errors in units of $`2^{-52}\,T^*`$; medians over the random cases. "Longer" and "shorter" count Ruckig
+durations that differ from $`T^*`$ by more than $`10^{-8}\max(1\,\mathrm{s}, T^*)`$.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/ruckig-range-dark.png">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/ruckig-range-light.png" width="900" alt="Median and 99th percentile duration error of the binaries and Ruckig on random inputs, log scale">
+</picture>
+
+*Figure 4. Duration error on random inputs over the whole range.*
+
+**Where the binaries are worse.** The stop binary's durations are less accurate than Ruckig's (typically 4 units of
+$`2^{-52}`$ against a quarter of a unit, both negligible). With Ruckig's returned phases also replayed in exact
+arithmetic, the binaries end farther than $`10^{-8}`$ (relative above 1) from the target more often: 439 against 36
+cases for the stop, 131 against 69 and 137 against 43 for velocity and position from any state, and 20 against 8 for
+moving states. These occur at very large limits. Over all cases the worst miss of a binary is $`2.1\cdot10^{-3}`$, inside the
+proved tolerance, which is relative to the limits. The binaries also refuse motions beyond $`7\cdot10^3`$ s, which
+Ruckig often answers, and the moving-state binaries are slower ([section 4.5](#45-speed)).
+
+**Where Ruckig differs from the specification.** It gives no answer on 10,468 of the inputs, and 13 boundary inputs of
+the moving-state position problem make it crash. Its longer durations are real extra time; most are moves that need no
+time at all, for which it returns a loop. Its shorter durations are not faster solutions of the same problem, which the
+optimality theorems exclude: they keep the limits and end within $`10^{-8}`$ of the target without reaching it, at
+inputs where $`T^*`$ jumps (4,567 of the 4,568 that could be replayed). Ruckig exceeds a limit by more than $`10^{-9}`$
+of it in 121 replayed cases, by at most $`10^{-6}`$.
 
 For problems without a binary, Ruckig's durations were compared with the reference solutions: 20,019 general
 jerk-limited moves with no unexpected difference, and 10,000 synchronized cases with two to six axes with no unexpected
-and three known differences
-([progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)).
+and three known differences ([progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)).
 
 ## 4.5 Speed
 
-Solver time only, without text input and output, on native x86-64 (AMD Ryzen 7 9850X3D,
-[method and raw data](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md)):
+Native x86-64 (AMD Ryzen 7 9850X3D, Linux under WSL2), on the ordinary generated cases
+([method and raw data](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md)).
 
-| Binary | Binary (ns per call) | Ruckig (ns per call) |
-|---|---:|---:|
-| `velocity` | 4.4 | 31.7 |
-| `position` | 8.5 | 55.7 |
-| `scurve` | 13.5 | 58.3 |
-| `position_jerk` | 31.0 | 142.6 |
-| `brake` | 25.5 | 60.7 |
+| Binary | Binary | Ruckig | Measured |
+|---|---:|---:|---|
+| `velocity` | 7.6 ns | 29.1 ns | solver only |
+| `position` | 10.8 ns | 56.2 ns | solver only |
+| `scurve` | 16.3 ns | 57.9 ns | solver only |
+| `position_jerk` | 31.0 ns | 143.7 ns | solver only |
+| `brake` | 27.1 ns | 58.7 ns | solver only |
+| `velocity_state` | 112 µs | 2.8 µs | end to end |
+| `position_state` | 150 µs | 2.8 µs | end to end |
+| `position_jerk_state` | 38 µs | 3.4 µs | end to end |
 
-*Table 5. Median solver time.*
+*Table 5. Median time per call.*
 
-These figures compare unlike programs. Each binary solves one fixed one-axis problem and returns a compact record,
-whereas Ruckig's `calculate` is a general solver for arbitrary states and many axes. The `scurve` and `position_jerk`
-binaries have changed since they were timed. The three `_state` binaries are not in this benchmark.
-`position_jerk_state` takes about 10 ms per call, measured under x86-64 emulation on Apple silicon
-([analysis](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/moving-states-speed.md)).
+The first five figures compare unlike programs: each binary solves one fixed one-axis problem and returns a compact
+record, whereas Ruckig's `calculate` is a general solver for arbitrary states and many axes. The three moving-state
+binaries are 11 to 54 times slower than Ruckig: they search for each duration among the binary64 numbers and decide
+every probe in exact arithmetic. Boundary inputs are slower still; the slowest found for `position_jerk_state` took
+about 15 ms under emulation. The closed-form solvers became slower with the wider input range (4.3 to 7.6 ns for
+`velocity`, 8.5 to 10.8 for `position`, 13.5 to 16.3 for `scurve`, 25.5 to 27.1 for `brake`; `position_jerk` is
+unchanged). No running time is proved.
 
 ## 4.6 Demonstration
 
@@ -137,20 +160,17 @@ One [robot demo](Robot-Demos), a camera carriage on a linear rail, replays answe
 ## 4.7 Errors found in the specifications
 
 A proof shows that code meets a statement, not that the statement is the right one. Writing specifications, tests and
-proofs exposed the following errors in statements
-([comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md)):
+proofs exposed the following errors in statements ([comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md),
+[progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)):
 
 | Error | Found by |
 |---|---|
-| A promised duration bound of $`10^{12}`$ s although the inputs allow $`2\cdot10^{12}`$ s | writing the test generator |
+| A promised duration bound of $`10^{12}`$ s although the inputs then allowed $`2\cdot10^{12}`$ s | writing the test generator |
 | `with_duration` admitted two readings of its rounding, and its tolerance was smaller than one rounding step | the implementing agent, before writing code |
 | A purely relative error bound is impossible under underflow | the first verified binary, on six cases |
+| Exact limit conditions that no rounded profile can meet in the widened range | a later review, before the code was written |
 
 *Table 6. Specification errors and how they surfaced.*
-
-A later review also
-[corrected exact limit bounds that are false under rounding](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)
-in the updated target specifications, which no binary implements yet.
 
 ---
 Previous: [3. Method](Method) · Next: [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity)

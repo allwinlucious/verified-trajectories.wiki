@@ -22,7 +22,7 @@ admissible motion pointwise by an envelope and integrating.
 Continuous integration builds the proofs and
 [rejects every axiom but `propext`, `Classical.choice` and `Quot.sound`](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/lean.yml), and any public
 theorem it does not check; `sorryAx`, the marker of an unfinished proof, is among the rejected. It covers all
-274 public theorems of the library.
+352 public theorems of the library.
 
 ## 3.3 Restatement and proof in AnTT, code in Rattle
 
@@ -46,9 +46,11 @@ pairs the two statements for all eight crates; a
 integration keeps its excerpts equal to the sources. It does not check that the two statements mean the same.
 
 The code is binary64. Its proof has to bound every rounding, underflow included. Two techniques appear in the crates:
-closed-form formulas with error analysis (the five crates from `velocity` to `brake`), and bisection over binary64 words
+closed-form formulas with error analysis (the five crates from `velocity` to `brake`), and a search over binary64 words
 in which each comparison is decided exactly on dyadic rationals (the three `_state` crates, for example
-[`velocity_state`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md)).
+[`velocity_state`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md)). The
+closed-form crates use exact arithmetic too, but only where rounding cannot settle a yes-or-no question, such as whether
+a motion fits in $`7\cdot10^3`$ s.
 
 ## 3.4 Verified binary and tests
 
@@ -101,7 +103,7 @@ $`\lvert \texttt{p.t} - T^*\rvert \le 2^{-51}\,T^* + 2^{-1074}`$.
 
 ### Step 2: the Lean theorem
 
-[`Velocity1D.lean`, lines 62–66](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/lean/Trajectories/Velocity1D.lean#L62-L66):
+[`Velocity1D.lean`, lines 62–66](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/lean/Trajectories/Velocity1D.lean#L62-L66):
 
 ```lean
 /-- **spec/velocity-1dof.md, `fastest`, item 6.** `tStar` is the least time in which an acceleration
@@ -116,7 +118,7 @@ $`u \ge a_{\min}`$ (`tStar_le`).
 
 ### Step 3: the same claim in AnTT
 
-[`specs/Motion.antt`, lines 6–15](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/specs/Motion.antt#L6-L15):
+[`specs/Motion.antt`, lines 6–15](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/specs/Motion.antt#L6-L15):
 
 ```agda
 abbrev pub Reaches : ℝ → ℝ → ℝ → ℝ → ℝ → (ℝ → ℝ) → Type 1
@@ -132,13 +134,13 @@ IsLeast v0 vf hi lo best =
 ```
 
 It is proved in
-[`proofs/Motion.antt`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/proofs/Motion.antt#L21-L46):
+[`proofs/Motion.antt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Motion.antt#L22):
 the lower bound applies the acceleration inequality to the whole interval $`[0, t]`$, and the witness is the affine path
 $`v_0 + a^* t`$.
 
 ### Step 4: from the reals to binary64
 
-[`specs/Lib.antt`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/specs/Lib.antt#L87-L94)
+[`specs/Lib.antt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/specs/Lib.antt#L106-L113)
 joins the real optimum to the returned float:
 
 ```agda
@@ -153,52 +155,54 @@ Optimal v0 vf hi lo t =
 ```
 
 `best` is an exact rational, because the inputs are binary64 numbers. The lemma
-[`accurate`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/proofs/Arithmetic.antt#L174-L178)
+[`accurate`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Kinematics.antt#L824)
 bounds the two roundings, one subtraction and one division. The difference of two binary64 numbers is a whole number of
 smallest steps, so the subtraction has a relative error only; the division can underflow, which is the reason for the
 absolute term $`2^{-1074}`$. That term was
 [added to the specification](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-1dof.md#what-fastest-guarantees)
 after the first verified build failed six test cases whose $`T^*`$ is below the smallest binary64 number
 ([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md)).
-[`fast-optimal`](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/proofs/Kinematics.antt#L251-L259)
+[`fast-optimal`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Kinematics.antt#L865)
 combines this with `IsLeast`.
 
 ### Step 5: the code and its contract
 
-[`src/motion.rt`, lines 20–39](https://github.com/allwinlucious/verified-trajectories/blob/151b888380c61b9f584ebde344aeb6da75868095/rattle/velocity/src/motion.rt#L20-L39):
+[`src/motion.rt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/src/motion.rt#L54-L86),
+shortened here to the lines that compute the answer:
 
 ```rust
-#[total]
-pub fn fastest<level l>(v0: f64, vf: f64, a_max: f64, a_min: f64) -> Profile
-    where l >= 1, logic l
+pub fn plan(v0: f64, vf: f64, a_max: f64, a_min: f64) -> Result<Profile, Error>
     requires { specs.Inputs v0 vf a_max a_min }
-    ensures finite { IsFinite result.0 × IsFinite result.1 }
-    ensures limits { T (le a_min result.0) × T (le result.0 a_max) }
-    ensures duration { T (le specs.zero result.1) × T (le result.1 specs.t_hi) }
-    ensures reaches { specs.Reaches v0 vf result.0 result.1 }
-    ensures direction {
-        (T (lt v0 vf) → T (lt specs.zero result.0))
-        × (T (lt vf v0) → T (lt result.0 specs.zero))
-        × (T (eq v0 vf) → T (eq result.1 specs.zero))
-    }
-    ensures optimal { specs.Optimal v0 vf a_max a_min result.1 }
+    ensures planned { specs.Planned v0 vf a_max a_min result }
 {
     let a = if vf < v0 { a_min } else { a_max };
+    // ... refuse a move longer than 7000 s, decided over the reals
     let delta = vf - v0;
-    let t = delta / a;
-    Profile { a, t }
+    let quotient = delta / a;
+    // Rounding can carry a quotient that is at most 7000 over the reals one step above it.
+    let t = if 7000.0 < quotient { 7000.0 } else { quotient };
+    Ok(Profile { a, t })
+}
+
+pub fn fastest<level l>(v0: f64, vf: f64, a_max: f64, a_min: f64) -> Result<Profile, Error>
+    where l >= 1, logic l
+    requires { specs.Inputs v0 vf a_max a_min }
+    ensures outcome { specs.Fastest v0 vf a_max a_min result }
+    ensures optimal { specs.OptimalResult v0 vf a_max a_min result }
+{
+    plan(v0, vf, a_max, a_min)
 }
 ```
 
-The body is four lines; the contract is the specification. Here `specs.Reaches` in the `reaches` clause is a binary64
-condition (the residual computed in floating point), distinct from the real-valued `Motion.Reaches` of step 3.
+The arithmetic is a few lines; the contract is the specification. `specs.Fastest` states all the guarantees of a returned
+profile, and that an error is returned only for a move longer than $`7000`$ s. Its `Reaches` is a binary64 condition
+(the residual computed in floating point), distinct from the real-valued `Motion.Reaches` of step 3. The level
+annotations are needed because the minimum quantifies over paths on the real numbers.
 
 ### Step 6: binary and test
 
-The build proves the obligations and emits the executable. On the 81,079 velocity cases every answer passed the strict
-checker, with a worst duration error of 0.92 ulp
-([progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md),
-[notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md)).
+The build proves the obligations and emits the executable, which then has to pass the strict checker on generated cases
+([section 4](Evaluation)).
 
 ---
 Previous: [2. Problem definition](Problem-Definition) · Next: [4. Evaluation](Evaluation)
