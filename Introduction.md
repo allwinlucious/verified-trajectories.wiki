@@ -48,7 +48,7 @@ flowchart LR
 4. **A measured evaluation** of the binaries against their proved bounds and against Ruckig [[1](References),
    [2](References)] used as a black box ([section 4](Evaluation)).
 
-We did not carry out a systematic literature review, and we make no claim of priority.
+No systematic literature review was carried out, and no claim of priority is made.
 
 ## 1.4 Scope
 

@@ -1,6 +1,6 @@
 # 4. Evaluation
 
-We ask what is verified, how large it is, how close the binaries come to their proved bounds, how they relate to an
+This page asks what is verified, how large it is, how close the binaries come to their proved bounds, how they relate to an
 independent implementation, how fast they are, and what the process found. Proofs establish the guarantees; the
 measurements in this section do not add to them. All measurements were made on 2026-12-23 on binaries built from the
 sources of commit [`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). Except for [section 4.5](#45-speed), the x86-64 binaries ran under
@@ -46,7 +46,7 @@ the unverified input and output.*
 
 The Lean development is 14,310 lines in 36 modules and one root file ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33/lean)). The Git history
 from the first commit to `6fda969` spans 20 to 23 December 2026. The repository does not record agent effort, cost or
-human time, so we report none.
+human time, so none is reported.
 
 ## 4.3 Accuracy against the proved bounds
 

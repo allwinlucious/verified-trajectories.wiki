@@ -4,8 +4,8 @@
 
 ## Abstract
 
-A motion planner decides how a robot joint accelerates and brakes within its velocity, acceleration and jerk limits. We
-report on a project in which AI agents produced such planners together with machine-checked proofs. For eight one-axis
+A motion planner decides how a robot joint accelerates and brakes within its velocity, acceleration and jerk limits. This wiki
+reports on a project in which AI agents produced such planners together with machine-checked proofs. For eight one-axis
 problems the chain consists of a written specification; a proof in Lean 4 that an explicit motion is time-optimal over
 the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) whose contracts are proved, down to
 IEEE 754 binary64 rounding, to keep the limits, reach the target and return a duration within a stated bound of the

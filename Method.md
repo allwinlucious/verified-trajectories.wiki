@@ -91,7 +91,7 @@ tighter bound
 
 ## 3.6 Worked example: from theorem to code
 
-We follow one guarantee of the simplest solver, `velocity`: the axis goes from velocity $`v_0`$ to $`v_f`$ with
+This page follows one guarantee of the simplest solver, `velocity`: the axis goes from velocity $`v_0`$ to $`v_f`$ with
 acceleration in $`[a_{\min}, a_{\max}]`$, and the claim is $`T^* = (v_f - v_0)/a^*`$, where $`a^*`$ is the limit in the
 direction of travel.
 
