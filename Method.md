@@ -22,7 +22,7 @@ admissible motion pointwise by an envelope and integrating.
 Continuous integration builds the proofs and
 [rejects every axiom but `propext`, `Classical.choice` and `Quot.sound`](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/lean.yml), and any public
 theorem it does not check; `sorryAx`, the marker of an unfinished proof, is among the rejected. It covers all
-352 public theorems of the library.
+470 public theorems of the library, and also checks its private declarations.
 
 ## 3.3 Restatement and proof in AnTT, code in Rattle
 
@@ -39,20 +39,41 @@ AnTT and proved again. The AnTT model replaces integrals by inequalities on ever
 a_{\min}\,(s - r) \;\le\; v(s) - v(r) \;\le\; a_{\max}\,(s - r), \qquad 0 \le r \le s \le T,
 ```
 
-in place of a Lebesgue integral of a bounded control. Each specification argues that every Lean motion yields an AnTT
-motion. The [side-by-side guide](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/lean-to-antt.md)
+in place of a Lebesgue integral of a bounded control. No solver's proof uses a Lean proof: a binary's guarantee is AnTT's
+theorem, and Lean is a second formalization of the same mathematics. That the two say the same is argued in prose. The [side-by-side guide](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/lean-to-antt.md)
 pairs the two statements for the nine one-axis crates; a
 [test](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/test_lean_antt_doc.py) in continuous
 integration keeps its excerpts equal to the sources. It does not check that the two statements mean the same.
 
+The two crates for several axes rest on the definitions and theorems of one-axis crates, and `fixed_duration` has no Lean
+theorem for its answers.
+
 The code is binary64. Its proof has to bound every rounding, underflow included. Two techniques appear in the crates:
-closed-form formulas with error analysis (the five crates from `velocity` to `brake`), and a search over binary64 words
-in which each comparison is decided exactly on dyadic rationals (the three `_state` crates, `position_jerk_general` and
-`multi_axis`). In [`velocity_state`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity_state/NOTES.md), `position_state` and
-`position_jerk_general` the search first tries a floating-point guess. Nothing is assumed about the guess: a wrong one costs
-time, not accuracy. The
-closed-form crates use exact arithmetic too, but only where rounding cannot settle a yes-or-no question, such as whether
-a motion fits in $`7\cdot10^3`$ s.
+
+- **Formulas with error analysis**, in the five crates from `velocity` to `brake`. They use exact arithmetic only where rounding
+  cannot settle a yes-or-no question, such as whether a motion fits in $`7\cdot10^3`$ s.
+- **A search over binary64 numbers** in which every comparison is decided exactly, in the other crates.
+
+Speed comes from two additions that need little trust. A search starts at a **floating-point guess**, about which nothing is
+assumed: a wrong one costs time, not accuracy. And `position_jerk_general` and the library's `sample` first compute with
+**128-bit enclosures**, that is, numbers with a proved error bound; when these cannot decide a comparison, the exact numbers
+do ([how](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/general-solver-speed.md#done-enclosures-first)). The stop works in a similar way: it rounds its phase times to
+nearest and returns them only if a few tests prove the contract for them
+([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake/NOTES.md#times-rounded-to-nearest)).
+
+### A trial: theorems translated from Lean
+
+Rattle's own translator can turn a Lean theorem into AnTT. A [trial](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/lean-translator.md) did so for two solvers,
+as a cross-check on the restatement by hand. Both AnTT kernels accepted the translation, 41,200 declarations of Lean, Mathlib
+and this repository. Copies of the two crates were then built on it, with the same specifications and code as the originals:
+
+- `velocity`: the least-time theorem comes from Lean entirely, through a bridge of 59 lines.
+- `position_jerk`: the lower bound (no motion is faster) comes from Lean. That the profile attains the time is still proved
+  by hand.
+
+The price is **two axioms**: excluded middle, and a choice function. The original crates use none, so they are unchanged and
+do not depend on the trial, which continuous integration does not build. That the translated statement says what the Lean
+statement says is still for a person to read ([statements](https://github.com/allwinlucious/verified-trajectories/tree/main/translated/statements)).
 
 ## 3.4 Verified binary and tests
 
@@ -66,9 +87,11 @@ high-precision arithmetic ([`tests/`](https://github.com/allwinlucious/verified-
 ([harness](https://github.com/allwinlucious/verified-trajectories/tree/main/oracle/ruckig)), as an independent check
 that the specification says the intended thing.
 
-The library [`motion`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md) calls the solver crates and has contracts of its own.
-Its tests plan 1,182 motions and compare their durations with Ruckig's. The step that joins the proved crates into one
-shared library, the C header and the Python package are not proved.
+The library [`motion`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md) and the control loop
+[`controller`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/controller/NOTES.md) call the solver crates and have contracts of their own, and so do their C
+functions. The step that joins the proved crates into one shared library compiles them again, and no theorem covers that machine
+code. The C headers and the Python package are not proved either. Tests plan 1,182 motions and compare their durations with
+Ruckig's, and run 196 control loops with a changed target and a stop in each.
 
 ## 3.5 How the agents did it
 
@@ -90,7 +113,8 @@ with its safety proof was written in 20 minutes and `position_jerk` in 30, and t
 integration of the crates also
 [rejects unproved modules and declared axioms](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/rattle.yml).
 The promises themselves are recorded in [`statements/`](https://github.com/allwinlucious/verified-trajectories/tree/main/statements):
-a contract that changes without its record, for example a weakened `ensures`, also fails the run.
+a contract that changes without its record, for example a weakened `ensures`, also fails the run. A change that rewrites the
+record too passes, so reading that difference is a person's job. The Lean statements have no such record.
 
 **Checking that bounds are not vacuous or loose.** For several crates the notes record that tightening a constant of the
 error bound makes the build fail; for `velocity_state` and `position_jerk_state` they also give concrete inputs that exceed the
@@ -111,7 +135,7 @@ $`\lvert \texttt{p.t} - T^*\rvert \le 2^{-51}\,T^* + 2^{-1074}`$.
 
 ### Step 2: the Lean theorem
 
-[`Velocity1D.lean`, lines 62–66](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/lean/Trajectories/Velocity1D.lean#L62-L66):
+[`Velocity1D.lean`, lines 93–97](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/lean/Trajectories/Velocity1D.lean#L93-L97):
 
 ```lean
 /-- **spec/velocity-1dof.md, `fastest`, item 6.** `tStar` is the least time in which an acceleration
@@ -126,7 +150,7 @@ $`u \ge a_{\min}`$ (`tStar_le`).
 
 ### Step 3: the same claim in AnTT
 
-[`specs/Motion.antt`, lines 6–15](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/specs/Motion.antt#L6-L15):
+[`specs/Motion.antt`, lines 6–15](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/specs/Motion.antt#L6-L15):
 
 ```agda
 abbrev pub Reaches : ℝ → ℝ → ℝ → ℝ → ℝ → (ℝ → ℝ) → Type 1
@@ -142,13 +166,13 @@ IsLeast v0 vf hi lo best =
 ```
 
 It is proved in
-[`proofs/Motion.antt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Motion.antt#L22):
+[`proofs/Motion.antt`](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/proofs/Motion.antt#L22):
 the lower bound applies the acceleration inequality to the whole interval $`[0, t]`$, and the witness is the affine path
 $`v_0 + a^* t`$.
 
 ### Step 4: from the reals to binary64
 
-[`specs/Lib.antt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/specs/Lib.antt#L106-L113)
+[`specs/Lib.antt`](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/specs/Lib.antt#L106-L113)
 joins the real optimum to the returned float:
 
 ```agda
@@ -163,19 +187,19 @@ Optimal v0 vf hi lo t =
 ```
 
 `best` is an exact rational, because the inputs are binary64 numbers. The lemma
-[`accurate`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Kinematics.antt#L824)
+[`accurate`](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/proofs/Kinematics.antt#L870)
 bounds the two roundings, one subtraction and one division. The difference of two binary64 numbers is a whole number of
 smallest steps, so the subtraction has a relative error only; the division can underflow, which is the reason for the
 absolute term $`2^{-1074}`$. That term was
 [added to the specification](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/velocity-1dof.md#what-fastest-guarantees)
 after the first verified build failed six test cases whose $`T^*`$ is below the smallest binary64 number
 ([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/velocity/NOTES.md)).
-[`fast-optimal`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/proofs/Kinematics.antt#L865)
+[`fast-optimal`](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/proofs/Kinematics.antt#L911)
 combines this with `IsLeast`.
 
 ### Step 5: the code and its contract
 
-[`src/motion.rt`](https://github.com/allwinlucious/verified-trajectories/blob/6fda969cac0abab27da467ad26898c84d8501f33/rattle/velocity/src/motion.rt#L54-L86),
+[`src/motion.rt`](https://github.com/allwinlucious/verified-trajectories/blob/eafd7b1c12c8520826631db509d102818ca54edf/rattle/velocity/src/motion.rt#L54-L91),
 shortened here to the lines that compute the answer:
 
 ```rust
@@ -184,9 +208,10 @@ pub fn plan(v0: f64, vf: f64, a_max: f64, a_min: f64) -> Result<Profile, Error>
     ensures planned { specs.Planned v0 vf a_max a_min result }
 {
     let a = if vf < v0 { a_min } else { a_max };
-    // ... refuse a move longer than 7000 s, decided over the reals
+    // ... settle velocities beyond 1e30
     let delta = vf - v0;
     let quotient = delta / a;
+    // ... return a quotient up to 6999 at once; refuse a move longer than 7000 s, decided over the reals
     // Rounding can carry a quotient that is at most 7000 over the reals one step above it.
     let t = if 7000.0 < quotient { 7000.0 } else { quotient };
     Ok(Profile { a, t })

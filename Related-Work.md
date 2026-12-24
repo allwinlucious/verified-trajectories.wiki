@@ -12,7 +12,7 @@ reported here; it serves as an independent test oracle, and no code is derived f
 A second line of work fixes a geometric path and optimizes its timing: Kunz and Stilman [[3](References)] follow
 differentiable joint-space paths under velocity and acceleration bounds, adding circular blends to non-differentiable
 paths, and TOPP-RA [[4](References)] solves time-optimal path parameterization by reachability analysis. The blends of
-[section 2.8](Problem-Definition#28-problems-with-mathematics-but-no-binary) differ in that the path through the corner is
+[section 2.8](Problem-Definition#28-problems-with-mathematics-but-no-program) differ in that the path through the corner is
 itself optimized within a zone.
 
 ## 6.2 Verified robotics, control and numerics
@@ -20,8 +20,9 @@ itself optimized within a zone.
 VeriPhy [[5](References)] transforms verified models of cyber-physical systems in differential dynamic logic into
 verified controller executables, with runtime monitors that check the faithfulness of the environment model. ROSCoq
 [[6](References)] develops robot programs in Coq with exact constructive reals, with axiomatized physics and devices.
-These works address closed-loop behavior and physical safety, which this project does not: it verifies an open-loop
-planner, its optimality and its floating-point rounding.
+These works address closed-loop behavior and physical safety, which this project does not: it verifies a planner, its
+optimality and its floating-point rounding. Its control loop computes the next state to command and does not look at what the
+machine did.
 
 For numerical code, Flocq [[9](References)] formalizes floating-point arithmetic for Coq (now Rocq), and Boldo et al.
 [[8](References)] mechanically verify a C program for the wave equation, bounding both method and round-off errors.
@@ -40,8 +41,8 @@ LeanDojo [[15](References)] provides tooling and models for theorem proving in L
 models. For verified code generation, Clover [[16](References)] checks consistency between code, docstrings and formal
 annotations, AlphaVerus [[17](References)] bootstraps verified code by translating programs and using verifier feedback,
 and DafnyBench [[18](References)] and VERINA [[19](References)] are benchmarks for verification and verifiable code
-generation. This project is a case study rather than a method or a benchmark: the specifications are human-reviewable
-documents for one engineering domain, and the target includes floating-point behavior and a binary.
+generation. This project is a case study rather than a method or a benchmark: the specifications are documents that
+a person can read, for one engineering domain, and the target includes floating-point behavior and a binary.
 
 ---
 Previous: [5. Limitations](Limitations-and-Threats-to-Validity) · Next: [7. Conclusion and future work](Conclusion-and-Future-Work)

@@ -1,201 +1,195 @@
 # 4. Evaluation
 
-This section reports what is verified, how large it is, how close the binaries come to their proved bounds, how they
-relate to an independent implementation, how fast they are, and what the process found. Proofs establish the guarantees; the
-measurements in this section do not add to them. Unless stated otherwise, they were made on 2026-12-23 on the eight
-binaries that existed at commit [`6fda969`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33). The accuracy measurements were repeated later that day on rebuilt binaries
-([`de66835`](https://github.com/allwinlucious/verified-trajectories/commit/de66835)); only the binaries' hashes changed. Except for [section 4.5](#45-speed), the x86-64 binaries ran under
-emulation on an Apple Silicon Mac, which affects running time but not the numbers they return.
+This section reports what is verified, how large it is, how close the answers come to their proved bounds, how they compare
+with an independent implementation, how fast the programs are, and what errors the process found. The guarantees come from the
+proofs; the measurements do not add to them. Several solvers changed on 24 December 2026, so each table says which version it
+measures.
 
 ## 4.1 Verification status
 
-| Binary | Main Lean theorems | Crate | Proved duration bound | Cases passed |
-|---|---|---|---|---:|
-| `velocity` | `Velocity1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity) | $`2\cdot2^{-52}\,T^* + \eta`$ | 174,081 |
-| `position` | `Position1D.fastest_isLeast`, `exists_moves_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position) | $`8\cdot2^{-52}\,T^* + \eta`$ | 119,681 |
-| `scurve` | `Jerk1D.fastest_isLeast`, `exists_changes_iff` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/scurve) | $`8\cdot2^{-52}\,T^* + \eta`$ | 72,797 |
-| `position_jerk` | `PositionJerk1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk) | $`8\cdot2^{-52}\,T^* + \eta`$ | 51,549 |
-| `brake` | `Brake.optimal_stop`, `exists_stop` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/brake) | $`8\cdot2^{-52}\,T^* + 4\eta`$ | 58,693 |
-| `velocity_state` | `VelocityState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity_state) | $`2^{-52}\,T^* + 3\eta`$ | 90,670 |
-| `position_state` | `PositionState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_state) | $`2^{-52}\,T^* + 3\eta`$ | 68,208 |
-| `position_jerk_state` | `PositionJerkState1D.fastest_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_state) | $`2^{-52}\,T^* + 4\eta`$ | 78,712 |
-| `position_jerk_general` | `PositionJerkGeneral1D.closed_isLeast` | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_general) | $`2^{-52}\,T^* + \eta/J`$ | 216,588 |
-| `multi_axis` | none: optimal by the theorem of `position_jerk`, in AnTT | [code](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/multi_axis) | $`20u\,T^* + 2^{-1070}`$ | 4,036 |
+| Solver | Main Lean theorem | Code |
+|---|---|---|
+| `velocity` | `Velocity1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity) |
+| `position` | `Position1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position) |
+| `scurve` | `Jerk1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/scurve) |
+| `position_jerk` | `PositionJerk1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk) |
+| `brake` | `Brake.optimal_stop`, `Brake.exists_stop` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/brake) |
+| `velocity_state` | `VelocityState1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/velocity_state) |
+| `position_state` | `PositionState1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_state) |
+| `position_jerk_state` | `PositionJerkState1D.fastest_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_state) |
+| `position_jerk_general` | `PositionJerkGeneral1D.closed_isLeast` | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/position_jerk_general) |
+| `multi_axis` | `SyncGeneral.sync_isLeast_of_rest`, not restated in AnTT | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/multi_axis) |
+| `fixed_duration` | none for its answers; `PeakSpeed.covers_iff_jerk` for which durations are possible | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/fixed_duration) |
+| `moving_axes` | `ManyAxes.sync_exists_isLeast`, not restated in AnTT | [crate](https://github.com/allwinlucious/verified-trajectories/tree/main/rattle/moving_axes) |
 
-*Table 1. The ten binaries. All accept limits in $`[10^{-6}, 10^9)`$ and motions of at most $`7\cdot10^3`$ s. For the first eight,
-"cases passed" counts the test cases of the [measurement run](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), 714,391 in total: the generated
-cases that continuous integration uses, random cases over the whole range and boundary cases. The last two have checkers of their own:
-[`range_test.py`](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/range_test.py) and [`check_multi_axis.py`](https://github.com/allwinlucious/verified-trajectories/blob/main/tests/check_multi_axis.py). The bound of `multi_axis` is one-sided,
-and $`T^*`$ there is the optimum of the chosen mode.*
+*Table 1. The twelve solvers. [Section 2.9](Problem-Definition#29-what-is-proved-about-a-solver) has their proved bounds.*
 
-For commit `6fda969` the continuous-integration runs of the
-[Lean proofs](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490597), the [Rattle crates](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490600) and the
-[comparison of Ruckig with the specifications](https://github.com/allwinlucious/verified-trajectories/actions/runs/51316490661) all succeeded.
+At commit `eafd7b1` the continuous-integration runs of the
+[Lean proofs](https://github.com/allwinlucious/verified-trajectories/actions/runs/51616743599), the [Rattle crates](https://github.com/allwinlucious/verified-trajectories/actions/runs/51616743567) and the
+[comparison of Ruckig with the specifications](https://github.com/allwinlucious/verified-trajectories/actions/runs/51616743885) all succeeded. The second also checks at least
+2,000 generated answers of each one-axis binary, 4,036 cases of `multi_axis`, 6,000 of `fixed_duration` and 1,500 of
+`moving_axes`.
+
+Larger runs were made by hand. On 23 December the first eight solvers answered
+[714,391 cases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), and a strict checker passed every answer. Of these, `velocity` and
+`brake` have changed since.
 
 ## 4.2 Size
 
-| Crate | Code and contracts (`src/`) | Definitions (`specs/`) | Proofs (`proofs/`) |
+| Crates | Code and contracts (`src/`) | Definitions (`specs/`) | Proofs |
 |---|---:|---:|---:|
-| `velocity` | 247 | 217 | 1,954 |
-| `position` | 479 | 239 | 3,192 |
-| `scurve` | 556 | 345 | 3,713 |
-| `position_jerk` | 510 | 359 | 9,634 |
-| `brake` | 611 | 366 | 8,056 |
-| `velocity_state` | 422 | 191 | 997 |
-| `position_state` | 418 | 193 | 997 |
-| `position_jerk_state` | 1,084 | 412 | 6,758 |
-| **Total** | **4,327** | **2,322** | **35,301** |
+| the twelve solvers | 8,053 | 3,716 | 58,105 |
+| `ramps`, exact numbers and enclosures shared by the solvers | 1,200 | 140 | 1,924 |
+| `motion`, `controller` and `ffi`: library, control loop, C interface | 2,403 | 1,539 | 8,665 |
 
-*Table 2. Lines per crate at commit `6fda969`, counted with `wc -l`, comments and blank lines included; `src/` includes
-the unverified input and output.*
+*Table 2. Lines at commit `eafd7b1`, counted with `wc -l`, comments and blank lines included. `src/` includes the unverified
+input and output.*
 
-Counted the same way on `main` on 24 December 2026, the later crates have, in the same order of columns: `position_jerk_general`
-1,900, 767 and 12,282 lines; `multi_axis` 486, 318 and 3,565; the library `motion` 907, 808 and 5,771; and `ramps`, shared by
-`velocity_state` and `position_state`, 485, 82 and 152.
-
-The Lean development is 14,310 lines in 36 modules and one root file ([`lean/`](https://github.com/allwinlucious/verified-trajectories/tree/6fda969cac0abab27da467ad26898c84d8501f33/lean)). The Git history
-from the first commit to `6fda969` spans 20 to 23 December 2026. The repository does not record agent effort, cost or
-human time, so none are reported.
+The Lean development is 17,587 lines in 45 modules. The Git history starts on 20 December 2026. The repository does not
+record agent effort, cost or human time, so none are reported.
 
 ## 4.3 Accuracy against the proved bounds
 
-Each returned fastest duration was compared with $`T^*`$ evaluated from the specification in high precision, and
-expressed as a share of the error that the proof allows. Cases with a prescribed duration have no optimum to compare
-with and are excluded from the error statistics ([method](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/readme_figures.sh)).
+Each duration was compared with the optimum $`T^*`$, evaluated from the specification in high precision. The unit is
+$`2^{-52}\,T^*`$, about 2 parts in $`10^{16}`$.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/accuracy-dark.png">
-  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/accuracy-light.png" width="900" alt="For each of the eight binaries, the median and worst duration error as a share of the proved bound; all are at most 100 percent">
-</picture>
+| Solver | Cases | Median error | Worst error | Proved bound |
+|---|---:|---:|---:|---:|
+| `velocity` | 92,544 | 0.18 | 0.93 | 2 |
+| `position` | 33,457 | 0.19 | 0.94 | 8 |
+| `scurve` | 42,602 | 0.19 | 1.19 | 8 |
+| `position_jerk` | 44,068 | 0.17 | 1.26 | 8 |
+| `brake` | 44,239 | 0.10 | 4.59 | 8 |
+| `velocity_state` | 53,579 | 0.35 | 1.00 | 1 |
+| `position_state` | 45,212 | 0.35 | 0.99 | 1 |
+| `position_jerk_state` | 51,584 | 0.30 | 0.98 | 1 |
 
-*Figure 3. Median (bar) and worst (dot) duration error as a share of the proved bound.*
+*Table 3. Error of the duration, leaving out the underflow term of the bound. Medians are over the random cases.
+Source: [comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md). The current `velocity` and `brake` were measured. The three
+`_state` solvers have become faster since, with
+[identical output](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/general-solver-speed.md#done-enclosures-first) on 152,090 cases.*
 
-| Binary | Cases timed | Median | 99th percentile | Worst | Worst, in $`2^{-52}\,T^*`$ |
-|---|---:|---:|---:|---:|---:|
-| `velocity` | 29,820 | 6.8 % | 30.7 % | 46.6 % | 0.93 |
-| `position` | 46,891 | 2.3 % | 8.2 % | 11.8 % | 0.94 |
-| `scurve` | 45,147 | 2.7 % | 10.9 % | 14.8 % | 1.19 |
-| `position_jerk` | 44,219 | 2.2 % | 9.5 % | 15.8 % | 1.26 |
-| `brake` | 44,375 | 50.0 % | 62.1 % | 74.3 % | 5.94 |
-| `velocity_state` | 53,579 | 30.7 % | 87.1 % | over 99.9 % | 1.00 |
-| `position_state` | 45,212 | 31.6 % | 87.1 % | 98.5 % | 0.99 |
-| `position_jerk_state` | 51,584 | 27.0 % | 81.1 % | 98.5 % | 0.98 |
+The bounds of the `_state` solvers can hardly be tightened. **The stop has become more accurate:** its median error fell from 4.0 to
+0.1 units on random inputs, under the same contract, because it now
+[rounds its phase times to nearest](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/brake/NOTES.md#times-rounded-to-nearest) instead of downward.
 
-*Table 3. Shares of the bound from [`readme-figures.json`](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), which also records each
-binary's SHA-256.*
-
-Every one of the 360,827 timed cases lies within its bound. For the `velocity_state` binary the worst case is equal to
-the bound to within rounding of the share, and for the other two `_state` binaries it comes within 2 % of it, so those
-bounds cannot be tightened much.
+`position_jerk_general` is not in this table. On 20,019 generated cases its durations are
+[within 1.88 units in the last place](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md#other-comparisons-specs-against-ruckig) of the optimum.
 
 ## 4.4 Comparison with Ruckig
 
 Ruckig is an independent time-optimal trajectory generator [[1](References), [2](References)]. It serves as a check on
-the specifications and as a point of reference. Each binary and Ruckig (at the pinned commit, through its public API)
-received the same inputs; only inputs that the binary answers are compared, 407,285 in all
-([full report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md), [script](https://github.com/allwinlucious/verified-trajectories/blob/main/tools/ruckig_range.sh)).
+the specifications and as a point of reference. Each binary and Ruckig (at a pinned commit, through its public API)
+received the same inputs. Only inputs that the binary answers are compared: 407,285, from the whole accepted range, extreme
+values included ([full report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md)).
 
-| Problem | Cases | Ruckig gives no answer | Binary, worst error | Median error, binary / Ruckig | Ruckig longer | Ruckig shorter |
-|---|---:|---:|---:|---:|---:|---:|
-| `velocity` | 92,544 | 673 | 0.93 | 0.18 / 0.18 | 0 | 0 |
-| `position` | 33,457 | 357 | 0.94 | 0.19 / 0.23 | 0 | 0 |
-| `scurve` | 42,602 | 558 | 1.19 | 0.19 / 0.17 | 0 | 0 |
-| `position_jerk` | 44,068 | 671 | 1.26 | 0.17 / 0.44 | 0 | 829 |
-| `brake` | 44,239 | 358 | 5.94 | 3.99 / 0.26 | 0 | 0 |
-| `velocity_state` | 53,579 | 3,859 | 1.00 | 0.35 / 0.30 | 12 | 1,086 |
-| `position_state` | 45,212 | 2,010 | 0.99 | 0.35 / 0.31 | 19 | 1,396 |
-| `position_jerk_state` | 51,584 | 1,982 | 0.98 | 0.30 / 0.34 | 993 | 1,366 |
+| Solver | Ruckig gives no answer | Median error, binary / Ruckig | Ruckig longer | Ruckig shorter | Ends off target, binary / Ruckig |
+|---|---:|---:|---:|---:|---:|
+| `velocity` | 673 | 0.18 / 0.18 | 0 | 0 | 20 / 20 |
+| `position` | 357 | 0.19 / 0.23 | 0 | 0 | 0 / 0 |
+| `scurve` | 558 | 0.19 / 0.17 | 0 | 0 | 0 / 0 |
+| `position_jerk` | 671 | 0.17 / 0.44 | 0 | 829 | 0 / 0 |
+| `brake` | 358 | 0.10 / 0.26 | 0 | 0 | 18 / 45 |
+| `velocity_state` | 3,859 | 0.35 / 0.30 | 12 | 1,086 | 138 / 78 |
+| `position_state` | 2,010 | 0.35 / 0.31 | 19 | 1,396 | 143 / 48 |
+| `position_jerk_state` | 1,982 | 0.30 / 0.34 | 993 | 1,366 | 33 / 21 |
 
-*Table 4. Errors in units of $`2^{-52}\,T^*`$; medians over the random cases. "Longer" and "shorter" count Ruckig
-durations that differ from $`T^*`$ by more than $`10^{-8}\max(1\,\mathrm{s}, T^*)`$.*
+*Table 4. Medians in units of $`2^{-52}\,T^*`$, over the random cases. "Longer" and "shorter" count Ruckig durations that differ
+from $`T^*`$ by more than $`10^{-8}\max(1\,\mathrm{s}, T^*)`$; no duration of a binary does. "Off target" counts ends more than
+$`10^{-8}`$ (relative above 1) from the target, on the 396,346 cases that could be replayed exactly on both sides.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/ruckig-range-dark.png">
-  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/ruckig-range-light.png" width="900" alt="Median and 99th percentile duration error of the binaries and Ruckig on random inputs, log scale">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/docs/media/ruckig-range-light.png" width="900" alt="Median and 99th percentile duration error of the verified binaries and of Ruckig on random inputs over the whole range, on a log scale. Most are near one unit; on four problems Ruckig's 99th percentile reaches 100 percent of the optimum">
 </picture>
 
-*Figure 4. Duration error on random inputs over the whole range.*
+*Figure 4. Duration error on random inputs over the whole accepted range, with limits from $`10^{-6}`$ to $`10^9`$.*
 
-**Where the binaries are worse.** The stop binary's durations are less accurate than Ruckig's (typically 4 units of
-$`2^{-52}`$ against a quarter of a unit, both negligible). With Ruckig's returned phases also replayed in exact
-arithmetic, the binaries end farther than $`10^{-8}`$ (relative above 1) from the target more often: 439 against 36
-cases for the stop, 131 against 69 and 137 against 43 for velocity and position from any state, and 20 against 8 for
-moving states. These occur at very large limits. Over all cases the worst miss of a binary is $`2.1\cdot10^{-3}`$, inside the
-proved tolerance, which is relative to the limits. The binaries also refuse motions beyond $`7\cdot10^3`$ s, which
-Ruckig often answers, and `position_jerk_state` is slower ([section 4.5](#45-speed)).
+**Where Ruckig is better.**
 
-**Where Ruckig differs from the specification.** It gives no answer on 10,468 of the inputs, and 13 boundary inputs of
-the moving-state position problem make it crash. Its longer durations are real extra time; most are moves that need no
-time at all, for which it returns a loop. Its shorter durations are not faster solutions of the same problem, which the
-optimality theorems exclude: they keep the limits and end within $`10^{-8}`$ of the target without reaching it, at
-inputs where $`T^*`$ jumps (4,567 of the 4,568 that could be replayed). Ruckig exceeds a limit by more than $`10^{-9}`$
-of it in 121 replayed cases, by at most $`10^{-6}`$.
+- **End states at very large limits.** For joints that already move, the binaries end off the target more often
+  (last column), and for `position_state` also farther. Over every case a binary answers, the worst miss is $`2.1\cdot10^{-3}`$.
+  That is inside the proved tolerance, which grows with the limits. On the ordinary generated cases neither side misses.
+- **The least accurate 1 % of stop durations.** The 99th percentile is 1.32 units on random inputs against Ruckig's 0.98,
+  although the typical stop is closer than Ruckig's.
+- **Long motions.** The binaries refuse motions beyond $`7\cdot10^3`$ s, many of which Ruckig answers.
 
-For two more problems, Ruckig's durations were compared with reference solutions instead of a binary: 20,019 general
-jerk-limited moves with no unexpected difference, and 10,000 synchronized cases with two to six axes with no unexpected
-and three known differences ([progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)).
+**Where Ruckig departs from the specification.** It gives no answer on 10,468 of the inputs, and 13 boundary inputs of the
+moving-state position problem make it crash. Its longer durations are mostly real extra time; many are moves that need almost no
+time, for which it returns a loop. Its shorter durations are not faster solutions of the same problem, which the theorems
+exclude: 4,676 of these 4,677 motions, replayed exactly, keep the limits and end within $`10^{-8}`$ of the target without
+reaching it, at inputs where $`T^*`$ jumps. For practical use such an answer is often the more useful one.
+
+**Other solvers.** `moving_axes` and Ruckig give the same common duration to $`10^{-9}`$ in
+[1,311 of 1,496 valid cases](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/moving_axes/NOTES.md#tests). In 169 Ruckig reports an error, of which 167 are
+refused here too; in 11 it takes
+more than $`7\cdot10^3`$ s; in 4 it is longer, and in 1 shorter. For `position_jerk_general` only ordinary generated cases
+have been compared, not the wide range.
 
 ## 4.5 Speed
 
-Native x86-64 (AMD Ryzen 7 9850X3D, Linux under WSL2), on the ordinary generated cases
-([method and raw data](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md)).
+No running time is proved. These are measurements, on different machines, and only figures from one machine can be compared.
 
-| Binary | Binary | Ruckig | Measured |
-|---|---:|---:|---|
-| `velocity` | 7.6 ns | 29.1 ns | solver only |
-| `position` | 10.8 ns | 56.2 ns | solver only |
-| `scurve` | 16.3 ns | 57.9 ns | solver only |
-| `position_jerk` | 31.0 ns | 143.7 ns | solver only |
-| `brake` | 27.1 ns | 58.7 ns | solver only |
-| `position_jerk_state` | 38 µs | 3.4 µs | end to end |
+**Against Ruckig**, solver only, on the same ordinary cases, native x86-64 (AMD Ryzen 7 9850X3D)
+([method](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md#solver-only-the-five-closed-form-binaries)):
 
-*Table 5. Median time per call.*
+| Solver | Binary | Ruckig |
+|---|---:|---:|
+| `position` | 10.9 ns | 57.5 ns |
+| `scurve` | 17.6 ns | 63.5 ns |
+| `position_jerk` | 30.8 ns | 144.1 ns |
 
-`velocity_state` and `position_state` took 112 and 150 µs in that run, 40 and 54 times as long as Ruckig. They have since been
-made faster with the same output. The current binaries were timed end to end on another x86-64 machine, a cloud one
-([data](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/state-speed.json)):
+*Table 5. Median time per call. The programs are unlike: each binary solves one fixed problem, whereas Ruckig's `calculate` is a
+general solver for arbitrary states and many axes.*
 
-| Binary | Before | Now | Ruckig |
-|---|---:|---:|---:|
-| `velocity_state` | 228 µs | 7.6 µs | 8.0 µs |
-| `position_state` | 259 µs | 6.8 µs | 6.7 µs |
+The other solvers have changed since they were timed next to Ruckig, or never were, so **there is no current comparison for
+them**. For jerk-limited moves between moving states, the versions that were timed were slower than Ruckig.
 
-*Table 5b. Median time per case of the two faster solvers.*
+| Program | Time per call | Machine and source |
+|---|---:|---|
+| `velocity`, ordinary limits | 12 to 13 ns | [three cloud machines](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md#the-stop-and-velocity-since) |
+| `brake`, ordinary limits | 41 to 45 ns | the same |
+| `velocity_state`, `position_state` | about 6 µs | [Xeon Gold 5218](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/general-solver-speed.md#done-the-shared-faster-numbers), printing included |
+| `position_jerk_state` | 26 µs | the same |
+| `position_jerk_general` | 4.4 to 7.0 µs by class of input | [cloud machine](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_general/NOTES.md#running-time), printing included |
+| `multi_axis`, `together`: 7 joints, 30 joints | 6.3 µs, 27 µs | [cloud machine](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md#running-time) |
+| library, `plan` for one joint | 0.04 to 10.3 µs by kind of motion | [cloud machine](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/benchmark.md#the-librarys-sample-before-and-after) |
+| library, `sample` | 0.47 to 0.89 µs by kind of motion | the same |
+| control loop, `update` | 1.9 to 8.2 µs by kind of motion (median) | [cloud machine](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/controller/NOTES.md#time-per-call) |
+| control loop, `stop` | 0.12 to 0.15 µs (median) | the same |
 
-`position_jerk_general` takes 81 to 359 µs a call on average, by class of input, on a native x86-64 machine
-([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk_general/NOTES.md#running-time)). `multi_axis` has been timed only
-under emulation: 1.7 ms for 7 axes and 7.7 ms for 30 in its mode `together`
-([notes](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md#running-time)).
+*Table 6. Current versions, averages unless marked.*
 
-The first five figures compare unlike programs: each binary solves one fixed one-axis problem and returns a compact
-record, whereas Ruckig's `calculate` is a general solver for arbitrary states and many axes. `position_jerk_state`
-is 11 times slower than Ruckig: it searches for each duration among the binary64 numbers and decides every probe in
-exact arithmetic. Boundary inputs are slower still: the slowest found took about 15 ms for `position_jerk_state` (under
-emulation) and 14 ms for `position_jerk_general`. The closed-form solvers became slower with the wider input range (4.3 to 7.6 ns for
-`velocity`, 8.5 to 10.8 for `position`, 13.5 to 16.3 for `scurve`, 25.5 to 27.1 for `brake`; `position_jerk` is
-unchanged). No running time is proved.
+- **Slow inputs exist.** The slowest known input of `position_jerk_general` takes 0.6 ms. A `sample` that needs the exact numbers
+  took up to 6.6 µs on planned motions. An `update` took up to 57 µs at the 99th percentile. A stop near the edge of
+  what is accepted needs exact arithmetic: over random inputs from the whole range the average is 7 to 13 µs.
+- **What became faster on 24 December**, with the same output on all cases tried: `sample` by 11 to 17 times, and `multi_axis` by
+  160 to 630 times.
+- **Not timed natively:** `fixed_duration` and `moving_axes`. Under emulation on a Mac, `moving_axes` takes
+  [2.9 ms for 7 joints](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/moving_axes/NOTES.md#time).
 
 ## 4.6 Demonstration
 
-One [robot demo](Robot-Demos), a camera carriage on a linear rail, replays answers recorded from `position_jerk` and
-`position_jerk_state`. The two-joint arm, Franka arm and humanoid demos replay answers recorded from
-[`multi_axis`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md); the gantry
-demo is planned by Ruckig, not by verified code.
+Five [robot demos](Robot-Demos) replay recorded answers of the verified binaries `position_jerk`, `position_jerk_state`,
+`multi_axis` and `moving_axes`.
 
-## 4.7 Errors found in the specifications
+## 4.7 Errors found in the statements
 
 A proof shows that code meets a statement, not that the statement is the right one. Writing specifications, tests and
-proofs exposed the following errors in statements ([comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md),
-[progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)):
+proofs, and reviewing the contracts, exposed errors in statements
+([comparison report](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/ruckig-comparison.md), [progress log](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/progress.md)):
 
 | Error | Found by |
 |---|---|
 | A promised duration bound of $`10^{12}`$ s although the inputs then allowed $`2\cdot10^{12}`$ s | writing the test generator |
 | `with_duration` admitted two readings of its rounding, and its tolerance was smaller than one rounding step | the implementing agent, before writing code |
 | A purely relative error bound is impossible under underflow | the first verified binary, on six cases |
-| Exact limit conditions that no rounded profile can meet in the widened range | a later review, before the code was written |
+| A `position` program that never moves met the contract for every distance below $`10^{-8}`$; the bound is now $`2^{-64}`$ | a review of the contracts |
+| The library could refuse some valid moves and still meet its contract | the same review |
+| `fixed_duration` could stand still when the speed change did not fit in the given time | a later review |
 
-*Table 6. Specification errors and how they surfaced.*
+*Table 7. Errors in specifications and contracts. The last three contracts were tightened.
+`fixed_duration` never did what its contract allowed; `position` does stand still, but only below $`2^{-74}`$.*
 
 ---
 Previous: [3. Method](Method) · Next: [5. Limitations and threats to validity](Limitations-and-Threats-to-Validity)

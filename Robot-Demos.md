@@ -3,10 +3,8 @@
 The demos pose robots in [MuJoCo](https://mujoco.org) along planned trajectories and plot each joint's motion against
 its limits ([`examples/`](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/README.md)).
 
-**Four of the five demos are planned by this repository's verified binaries.** The gantry is planned by
-Ruckig [[2](References)], not by verified code: it passes through points while moving, and the verified binary for several
-joints ([`multi_axis`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md)) only
-moves from rest to rest.
+**All five demos are planned by this repository's verified binaries.** The demos replay recorded answers; the Franka's fingers
+are not planned.
 
 ## B.1 Camera carriage on a rail (1 joint, verified binaries)
 
@@ -16,8 +14,7 @@ moves from rest to rest.
 </picture>
 
 The demo replays the [recorded answers](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/rail/answers.json)
-of `position_jerk` and `position_jerk_state` (the current binaries give the same answers as those first recorded). Each
-move is time-optimal between its two states to within the proved
+of `position_jerk` and `position_jerk_state`. Each move is time-optimal between its two states to within the proved
 bound; the sequence as a whole is not claimed to be, since the intermediate points and speeds were chosen by hand
 ([details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/rail/README.md)).
 
@@ -33,9 +30,17 @@ proved durations agree within a factor `1 + 2⁻⁵²`, and no theorem says they
 
 [Details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/two_joint_arm/README.md)
 
-## B.3 Three-axis gantry (planned by Ruckig)
+## B.3 Three-axis gantry (verified binary)
 
-Planned and synchronized by Ruckig, not by verified code, so no animation of it is shown here.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/examples/media/gantry-dark.gif">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/examples/media/gantry-light.gif" width="900" alt="A three-axis gantry picks three boxes and stacks them, with the gripper's path in 3D and the three axes' motion as shares of their limits">
+</picture>
+
+Planned by the verified binary [`moving_axes`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/moving_axes/NOTES.md), one call per move. The gripper passes the
+points above the boxes while moving, and all three axes take exactly the same time for each move. That time is at most one
+binary64 number later than the shortest in which all three can end exactly on target. The planner does not limit where an axis
+goes on the way. A point added in the middle of each crossing keeps the lift below its end stop, which is checked, not proved.
 
 [Details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/gantry/README.md)
 
