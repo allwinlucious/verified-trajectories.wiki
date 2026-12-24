@@ -43,7 +43,7 @@ avoids this.
   cases, at least 2,000 for each one-axis solver, and exact checkers judge the answers. The library is tested through Python
   against Ruckig's durations, the control loop on 196 loops, and the examples run in Python, C++ and Rust.
 - [Ruckig against the specifications](https://github.com/allwinlucious/verified-trajectories/blob/main/.github/workflows/spec-tests.yml): the checkers' own tests, the links in the documents,
-  the rail demo's recorded answers, and Ruckig on the generated cases.
+  the recorded answers of the five demos, and Ruckig on the generated cases.
 
 It does not repeat the larger runs of [section 4](Evaluation), and it does not build the trial with translated theorems.
 

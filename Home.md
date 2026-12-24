@@ -8,8 +8,8 @@ State: 24 December 2026.*
 A motion planner decides how a robot joint speeds up and brakes within its limits on velocity, acceleration and jerk.
 This report describes a project in which AI agents wrote such planners together with proofs that a machine checks.
 
-For nine problems with one joint, the chain has four links: a written specification; a proof in Lean 4 that an explicit
-motion is the fastest one over the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) with a proved
+For nine problems with one joint, the chain has four links: a written specification; a proof in Lean 4 of the
+least time that any motion needs, over the real numbers; a program in [Rattle](https://github.com/anthropics/rattle) with a proved
 contract; and an x86-64 binary. The contract covers rounding. It says that the returned motion keeps the limits and ends on
 the target, each within a stated tolerance, and that its duration is within $`8 \cdot 2^{-52}`$ (relative, plus an underflow
 term) of the optimum. No solver's proof uses the Lean proof: the theorem is restated by hand in AnTT, Rattle's proof

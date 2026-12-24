@@ -31,8 +31,10 @@ At commit `eafd7b1` the continuous-integration runs of the
 `moving_axes`.
 
 Larger runs were made by hand. On 23 December the first eight solvers answered
-[714,391 cases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), and a strict checker passed every answer. Of these, `velocity` and
-`brake` have changed since.
+[714,391 cases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/readme-figures.json), and a strict checker passed every answer. The figure belongs to the binaries of that day. Since then `velocity` and `brake`
+compute differently, and the three `_state` solvers use faster shared arithmetic, with
+[identical output on 152,090 cases](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/general-solver-speed.md). `position`, `scurve` and `position_jerk` still compute
+the same way, but read their text input more strictly.
 
 ## 4.2 Size
 
@@ -43,7 +45,7 @@ Larger runs were made by hand. On 23 December the first eight solvers answered
 | `motion`, `controller` and `ffi`: library, control loop, C interface | 2,403 | 1,539 | 8,665 |
 
 *Table 2. Lines at commit `eafd7b1`, counted with `wc -l`, comments and blank lines included. `src/` includes the unverified
-input and output.*
+input and output. Proofs include the `lemmas/` of `fixed_duration`; two files that `multi_axis` shares with `position_jerk` count once.*
 
 The Lean development is 17,587 lines in 45 modules. The Git history starts on 20 December 2026. The repository does not
 record agent effort, cost or human time, so none are reported.
@@ -114,8 +116,8 @@ $`10^{-8}`$ (relative above 1) from the target, on the 396,346 cases that could 
   although the typical stop is closer than Ruckig's.
 - **Long motions.** The binaries refuse motions beyond $`7\cdot10^3`$ s, many of which Ruckig answers.
 
-**Where Ruckig departs from the specification.** It gives no answer on 10,468 of the inputs, and 13 boundary inputs of the
-moving-state position problem make it crash. Its longer durations are mostly real extra time; many are moves that need almost no
+**Where Ruckig departs from the specification.** It gives no answer on 10,468 of the inputs; on 13 of these, boundary inputs of the
+moving-state position problem, it crashes. Its longer durations are mostly real extra time; many are moves that need almost no
 time, for which it returns a loop. Its shorter durations are not faster solutions of the same problem, which the theorems
 exclude: 4,676 of these 4,677 motions, replayed exactly, keep the limits and end within $`10^{-8}`$ of the target without
 reaching it, at inputs where $`T^*`$ jumps. For practical use such an answer is often the more useful one.

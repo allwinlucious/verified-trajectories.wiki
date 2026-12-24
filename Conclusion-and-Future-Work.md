@@ -14,8 +14,8 @@ meet a contract.
 The wide input range has a visible price: tolerances that scale with the limits, and end states that at very large limits
 miss the target more often than Ruckig's.
 
-The result is narrower than a complete planner. Nothing is proved about position limits, about replanning, or about
-time per call; the step from Lean to AnTT is checked by hand; and a substantial trusted base remains
+The result is narrower than a complete planner. Nothing is proved about position limits, about the jump when the
+input of the control loop changes, or about time per call; the step from Lean to AnTT is checked by hand; and a substantial trusted base remains
 ([section 5](Limitations-and-Threats-to-Validity)).
 
 ## 7.2 Future work

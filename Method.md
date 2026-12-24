@@ -229,8 +229,9 @@ pub fn fastest<level l>(v0: f64, vf: f64, a_max: f64, a_min: f64) -> Result<Prof
 
 The arithmetic is a few lines; the contract is the specification. `specs.Fastest` states all the guarantees of a returned
 profile, and that an error is returned only for a move longer than $`7000`$ s. Its `Reaches` is a binary64 condition
-(the residual computed in floating point), distinct from the real-valued `Motion.Reaches` of step 3. The level
-annotations are needed because the minimum quantifies over paths on the real numbers.
+(the residual computed in floating point), distinct from the real-valued `Motion.Reaches` of step 3. The marks
+`<level l>` and `logic l` are bookkeeping for the proof checker, needed because the contract speaks about all motions over the
+real numbers. They do not affect what the program computes.
 
 ### Step 6: binary and test
 

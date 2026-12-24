@@ -142,7 +142,7 @@ These results are Lean theorems over the real numbers. No program is joined to t
   intervals at most, among those with room for the speed change
   ([`Blocked.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Blocked.lean)).
 - **Limits that differ by direction, and states outside the limits.** The least duration is attained, a stop exists within a
-  stated time, and the fastest way back inside the limits is explicit when the velocity range is wide enough
+  stated time, and there is a formula for the least time to get back inside the limits when the velocity range is wide enough
   ([`Directional.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/Directional.lean),
   [`RecoveryCases.lean`](https://github.com/allwinlucious/verified-trajectories/blob/main/lean/Trajectories/RecoveryCases.lean)).
 - **Blends through a corner** in the plane
@@ -150,11 +150,11 @@ These results are Lean theorems over the real numbers. No program is joined to t
 
 ## 2.9 What is proved about a solver
 
-All twelve solvers accept the same kind of input. Every positive limit, and the magnitude of a negative one, lies in
-$`[10^{-6}, 10^9)`$; a motion lasts at most $`T_{\max} = 7\cdot10^3`$ s; states and displacements are finite binary64
+All twelve solvers accept the same range of input. Every positive limit, and the magnitude of a negative one, lies in
+$`[10^{-6}, 10^9)`$; the longest duration is $`T_{\max} = 7\cdot10^3`$ s; states and displacements are finite binary64
 numbers that satisfy the problem's own conditions, with no other cap. Every other input is refused with
-`ErrorInvalidInput`, and a valid input whose motion would be longer than $`T_{\max}`$ with `ErrorTrajectoryDuration`.
-The contracts say:
+`ErrorInvalidInput`, and a valid input whose fastest motion takes longer than $`T_{\max}`$ with `ErrorTrajectoryDuration`.
+`fixed_duration` is given its duration, so there a longer one is an invalid input. The contracts say:
 
 - **It returns.** The solver ends on every input that its contract admits, without a panic. How long that takes is not proved.
 - **The limits hold**, up to the rounding allowance in the table. The contracts of `position_jerk_general`, `multi_axis`,
@@ -212,7 +212,8 @@ within its allowance ([details](https://github.com/allwinlucious/verified-trajec
 The library has contracts of its own ([in words](https://github.com/allwinlucious/verified-trajectories/blob/main/docs/library.md#what-is-proved),
 [in full](https://github.com/allwinlucious/verified-trajectories/blob/main/spec/library-and-online-loop.md)).
 
-- **`plan`, one joint.** The answer is that of the solver that fits the input, under that solver's contract. At every rational
+- **`plan`, one joint.** The answer is that of the solver that fits the input, under that solver's contract. (A start slightly
+  past a limit is a [special case](Limitations-and-Threats-to-Validity#51-where-the-programs-fall-short).) At every rational
   time, for the exact motion and for its samples, the acceleration keeps its limit to within a relative $`2\cdot10^{-12}`$. In
   position control the speed does too, until the motion ends. Velocity control has no speed limit. The jerk limit is stated
   for the exact motion before its end, not for differences of rounded samples.
@@ -221,13 +222,14 @@ The library has contracts of its own ([in words](https://github.com/allwinluciou
   $`D`$. The least time is proved for the distances rounded to binary64.
 - **`sample`** returns the exact state of the planned phases, each value rounded toward zero.
 - **The control loop, one joint.** `update` is called once per cycle. It plans when the input changes and otherwise follows the
-  motion it holds, so calls without a new input give the samples of one motion at the exact times $`k\delta`$. For a
+  motion it holds, so calls without a new input give the samples of one motion at exactly one, two, three
+  and more cycle times. For a
   controller that only these calls have changed, every commanded state keeps the bounds of `plan`. An error leaves the
   controller as it was.
 - **The protective stop.** `stop` brakes from the last commanded state, whatever the input says, until it is released. From a
   state that `brake` accepts, the stop keeps the speed and acceleration limits exactly and is the shortest, up to the rounding
-  in the table above. From any other state it is the fastest change to rest, which does not bound the speed. A `stop` that is
-  refused, for example for a limit out of range, does not stop.
+  in the table above. Otherwise it is the fastest change to rest under velocity control, which does not bound the speed.
+  A `stop` that is refused, for example for a limit out of range or an acceleration well past its limit, does not stop.
 
 **Nothing is proved across a change of the input:** the commanded position may jump if the caller passes in another state.
 The control loop is software, not a certified safety function, and it does not check that a drive follows it.

@@ -26,7 +26,8 @@ bound; the sequence as a whole is not claimed to be, since the intermediate poin
 </picture>
 
 Planned by the verified binary [`multi_axis`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/multi_axis/NOTES.md), one call per move. Both joints arrive together to within rounding: their
-proved durations agree within a factor `1 + 2⁻⁵²`, and no theorem says they are exactly equal.
+proved durations agree to about one part in `2⁵²`, unless a joint has almost nothing to move and stays still
+([section 2.9](Problem-Definition#29-what-is-proved-about-a-solver)).
 
 [Details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/two_joint_arm/README.md)
 
