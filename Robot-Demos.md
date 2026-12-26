@@ -71,7 +71,12 @@ does not balance.
 
 ## B.6 Delta robot within its torque limits (3 motors, verified binary)
 
-A pick-and-place delta robot moves a box in six moves. Its numbers are made up for the demo. The torque of each motor
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/examples/media/delta-dark.gif">
+  <img src="https://raw.githubusercontent.com/allwinlucious/verified-trajectories/main/examples/media/delta-light.gif" width="900" alt="A delta robot picks up a box and places it, once with guessed acceleration limits, where two motors pass their torque limit, and once with limits from the torques, with the torque of each motor plotted beside it">
+</picture>
+
+A pick-and-place delta robot moves a box in six moves. Its shape is the model [`irb360`](https://github.com/micmzr/MecHaRo-Lab_IRB360); masses and motor limits are made up for the demo. The torque of each motor
 depends on the pose, the speed and the load, so each move gets its own limits: a move is a straight line in the three motor
 angles, and limits on the progress along it are worked out from a model of the robot with its closed chain, with margins
 from bounds on how fast the model changes. The verified binary
