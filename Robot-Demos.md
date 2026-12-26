@@ -3,7 +3,7 @@
 The demos pose robots in [MuJoCo](https://mujoco.org) along planned trajectories and plot each joint's motion against
 its limits ([`examples/`](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/README.md)).
 
-**All five demos are planned by this repository's verified binaries.** The demos replay recorded answers; the Franka's fingers
+**All six demos are planned by this repository's verified binaries.** The demos replay recorded answers; the Franka's fingers
 are not planned.
 
 ## B.1 Camera carriage on a rail (1 joint, verified binaries)
@@ -69,13 +69,33 @@ does not balance.
 
 [Details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/humanoid/README.md)
 
-## B.6 What the demos do not show
+## B.6 Delta robot within its torque limits (3 motors, verified binary)
+
+A pick-and-place delta robot moves a box in six moves. Its numbers are made up for the demo. The torque of each motor
+depends on the pose, the speed and the load, so each move gets its own limits: a move is a straight line in the three motor
+angles, and limits on the progress along it are worked out from a model of the robot with its closed chain, with margins
+from bounds on how fast the model changes. The verified binary
+[`position_jerk`](https://github.com/allwinlucious/verified-trajectories/blob/main/rattle/position_jerk/NOTES.md) plans that progress from rest to rest.
+
+The finished motion is checked at every moment: torques at samples, plus the most they can change in between.
+
+| Acceleration limits | Cycle | Largest torque |
+|---|---:|---:|
+| guessed, 200 rad/s² | 0.716 s | 171 % of the limit |
+| from the torque limits | 0.727 s | 95.8 % of the limit |
+
+This is a calculation with margins for a model, not a machine-checked proof. Only the planner's
+solver is proved. The model has no friction, and rounding is not bounded.
+
+[Details](https://github.com/allwinlucious/verified-trajectories/blob/main/examples/delta/README.md)
+
+## B.7 What the demos do not show
 
 Nothing is simulated: the robots are posed along the planned motion. Collisions are not checked and grasping is only
 drawn. The limit checks on the samples are ordinary Python, not proofs. The proofs cover the solver functions in the
 binaries, not their input and output, the sampling, the plots or MuJoCo.
 
-Run a demo with `examples/run.sh rail` (or `two_joint_arm`, `gantry`, `franka`, `humanoid`, `all`).
+Run a demo with `examples/run.sh rail` (or `two_joint_arm`, `gantry`, `franka`, `humanoid`, `delta`, `all`).
 
 ---
 Previous: [A. Reproducing the results](Reproducing-It) · [Contents](Home)
